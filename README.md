@@ -1,16 +1,37 @@
-# React and  Vite             
+# My portfolio
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The source of [my portfolio site](https://react-portfolio-theta-steel.vercel.app/). It shows my projects and has an assistant that answers questions about them by text or voice.
 
-Currently, two official plugins are available:
+Built with React, Vite, Tailwind CSS and Framer Motion. The assistant uses the Gemini API and runs on Vercel.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## How the assistant is protected
 
-## React Compiler
+A public page with an AI key behind it is easy to abuse, so the key never reaches the browser:
 
-The React Compiler is not enabled on this template. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- The browser sends only the chat messages and the name of a persona. The prompts stay on the server.
+- Voice chat uses tokens that work once.
+- Requests are limited per visitor through Upstash Redis. If the limiter is not available, the assistant stays off.
+- The build fails if it finds something that looks like a secret.
 
-## Expanding the ESLint configuration
+[SECURITY.md](SECURITY.md) has the details.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Run it
+
+```bash
+git clone https://github.com/Ashwin-AIAS/react-portfolio.git
+cd react-portfolio
+npm install
+npm run dev
+```
+
+The assistant needs your own keys. The names are in `.env.example`.
+
+## Where things are
+
+| Path | Content |
+| --- | --- |
+| `src/data/portfolioData.js` | All texts about me and my projects |
+| `src/components/sections/` | The sections of the page |
+| `src/voice-guide/` | The voice guide |
+| `api/` | Server functions for chat and voice |
+| `shared/personaPrompts.js` | Prompts, used on the server only |
