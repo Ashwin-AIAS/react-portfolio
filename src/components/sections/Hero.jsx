@@ -253,8 +253,9 @@ const toBlur = (px) => (px < 0.05 ? 'none' : `blur(${px}px)`);
 /**
  * Desktop: a camera dolly. The section is a tall runway and the stage pins to
  * the viewport while you scroll through it — the LiDAR field flies past, the
- * intro lifts away out of focus and the portrait pushes in, then the page
- * releases into StatementSection, which runs its own pinned scene.
+ * intro lifts away out of focus and the portrait pushes in. StatementSection
+ * overlaps the end of this runway (OVERLAP there), so its pinned scene is
+ * already in place while this one fades out completely.
  *
  * The runway used to be 240vh with the statement taking over its back half.
  * It is 190vh now; every range below is the old one rescaled by 140/90, so
@@ -267,7 +268,7 @@ const PinnedHero = ({ t, onPreviewCv }) => {
     const p = useSpring(scrollYProgress, { stiffness: 140, damping: 30, mass: 0.4 });
 
     const lidarScale = useTransform(p, [0, 1], [1, 2.4]);
-    const lidarOpacity = useTransform(p, [0, 0.78, 1], [1, 0.75, 0.2]);
+    const lidarOpacity = useTransform(p, [0, 0.7, 1], [1, 0.75, 0]);
 
     const copyY = useTransform(p, [0, 0.65], [0, -140]);
     const copyOpacity = useTransform(p, [0.06, 0.56], [1, 0]);

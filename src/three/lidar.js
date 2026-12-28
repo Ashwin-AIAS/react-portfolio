@@ -104,7 +104,7 @@ const tree = (x, z) => ({
 // objects close together, and the camera shows them below the text.
 const building = { cls: CLASS.building, parts: [[hitBox, [-9.5, 3.6, -15, 11, 7.2, 3]], [hitBox, [10.5, 3.0, -16, 12, 6, 3]], [hitBox, [0.5, 2.2, -24, 11, 4.4, 2]]] };
 const WIDE = [
-    car(-4.9, -3.4, 0.42),
+    car(-5.3, -3.4, 0.42),
     person(4.3, -2.0, -1),
     person(7.2, -5.2, 1, 0.4), // its label sits higher, clear of the first one
     tree(-9.2, -6.5),

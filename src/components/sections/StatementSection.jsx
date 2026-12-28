@@ -1,6 +1,6 @@
-import React, { useEffect, useRef } from 'react';
-import { motion, useInView, useMotionValue, useMotionValueEvent, useScroll, useTransform } from 'framer-motion';
-import { usePrefersReducedMotion } from '../../hooks/useMediaQuery';
+import React, { useEffect, useRef, useState } from 'react';
+import { motion, useInView, useMotionValueEvent, useScroll, useSpring, useTransform } from 'framer-motion';
+import { useCanPin, usePrefersReducedMotion } from '../../hooks/useMediaQuery';
 import { SceneCanvas } from '../../three/SceneCanvas';
 import '../../three/scene.css';
 
@@ -11,116 +11,188 @@ const loadStreet = () => import('../../three/streetScan').then((m) => m.createSt
 // through them — in either theme, since it is the page's own background.
 const MASK = {
     background:
-        'radial-gradient(ellipse 60% 45% at 50% 50%, color-mix(in srgb, var(--bg) 60%, transparent) 0%, color-mix(in srgb, var(--bg) 30%, transparent) 50%, transparent 85%)',
+        'radial-gradient(ellipse 60% 45% at 50% 50%, color-mix(in srgb, var(--bg) 72%, transparent) 0%, color-mix(in srgb, var(--bg) 40%, transparent) 50%, transparent 85%)',
 };
 
-/** When each accent word lights, in scroll progress. The first one lights as
- *  the boxes in the street close, the others follow at an even pace. */
-const LIGHTS = [[0.49, 0.52], [0.58, 0.61], [0.67, 0.7]];
+/** On phones the copy stands higher, which leaves the lower half to the street. */
+const LIFT = 'max-md:portrait:-translate-y-[10vh] [@media(max-height:480px)]:translate-y-6';
 
-/** Cuts the statement into plain strings and { word, tail, n } for the lit
- *  words. `tail` is the punctuation that must not wrap away from its word. */
-const splitStatement = (statement, accents) => {
-    const parts = [];
-    let rest = statement;
-    accents.forEach((word, n) => {
-        const i = rest.indexOf(word);
-        if (i < 0) return;
-        const after = rest.slice(i + word.length);
-        const tail = after.match(/^[.,!?]*/)[0];
-        parts.push(rest.slice(0, i), { word, tail, n });
-        rest = after.slice(tail.length);
-    });
-    return [...parts, rest];
-};
+// The ground runs out softly instead of stopping at the edge of the stage.
+const SOFT_EDGE = 'linear-gradient(to bottom, transparent 0%, #000 14%, #000 78%, transparent 100%)';
+const STREET = { maskImage: SOFT_EDGE, WebkitMaskImage: SOFT_EDGE };
+
+/** Scroll progress at which "see", "read" and "act" light. They belong to the
+ *  boxes, labels and path in BEATS (src/three/streetScan.js). */
+const LIGHTS = [0.5, 0.62, 0.76];
+
+const EASE = [0.16, 1, 0.3, 1];
+// The hero's spring: wheel steps read as a camera move, not a slideshow.
+const CAMERA = { stiffness: 140, damping: 30, mass: 0.4 };
+
+/** Overlap with the hero's runway where both pin, in vh. The hero's stage is
+ *  fading out while this one is already in place, so one dissolves into the other. */
+const OVERLAP = 118;
+
+// `blur(0px)` still promotes a layer, so the resting state is a real `none`.
+const toBlur = (px) => (px < 0.05 ? 'none' : `blur(${px}px)`);
 
 /** Colour isn't animated: an accent copy fades in over the ink one, so the
  *  change stays on opacity like everything else on the stage. */
-const AccentWord = ({ word, tail, progress, range }) => {
-    const lit = useTransform(progress, range, [0, 1]);
-    const ink = useTransform(lit, (v) => 1 - v);
+const AccentWord = ({ word, lit, still }) => {
+    const fade = { initial: false, transition: { duration: still ? 0 : 0.6, ease: EASE } };
     return (
-        <span className="whitespace-nowrap">
-            <span className="relative inline-block">
-                <motion.span className="inline-block" style={{ opacity: ink, willChange: 'opacity' }}>
-                    {word}
-                </motion.span>
-                <motion.span
-                    aria-hidden="true"
-                    className="absolute inset-0 text-accent"
-                    style={{ opacity: lit, willChange: 'opacity' }}
-                >
-                    {word}
-                </motion.span>
-            </span>
-            {tail}
+        <span className="relative inline-block">
+            <motion.span className="inline-block" animate={{ opacity: lit ? 0 : 1 }} {...fade}>
+                {word}
+            </motion.span>
+            <motion.span aria-hidden="true" className="absolute inset-0 text-accent" animate={{ opacity: lit ? 1 : 0 }} {...fade}>
+                {word}
+            </motion.span>
         </span>
     );
 };
 
 /**
+ * The words rise out of their masks like every section heading (Section.jsx).
+ *
  * @param {Object} props
- * @param {import('framer-motion').MotionValue<number>} [props.progress]
- *   0..1 scroll through the stage; omitted means every word is already lit.
+ * @param {boolean} [props.shown] the words have risen
+ * @param {number} [props.lit] how many accent words are lit
+ * @param {boolean} [props.still] no animation at all
  */
-const Headline = ({ t, progress }) => {
-    const done = useMotionValue(1);
+const Headline = ({ t, shown = true, lit = LIGHTS.length, still = false }) => {
+    const words = t.hero.statement.split(' ');
+    const rise = (delay) => ({ duration: shown ? 0.9 : 0.4, ease: EASE, delay: shown ? delay : 0 });
     return (
         <>
             {/* Capped at 7xl and ~8.2em so it stays clear of the boxes and the guide's
                 caption card on a 1366px screen. */}
-            <p className="font-display text-5xl md:text-7xl font-bold tracking-tighter text-ink leading-[0.95] max-w-[8.2em] mx-auto [text-wrap:balance]">
-                {splitStatement(t.hero.statement, t.hero.statementAccents).map((part) =>
-                    typeof part === 'string' ? part : (
-                        <AccentWord key={part.word} word={part.word} tail={part.tail} progress={progress ?? done} range={LIGHTS[part.n]} />
-                    ))}
+            <p className="font-display text-5xl md:text-7xl [@media(max-height:480px)]:!text-4xl font-bold tracking-tighter text-ink leading-[0.95] max-w-[8.2em] mx-auto [text-wrap:balance]">
+                {words.map((word, i) => {
+                    const [, core, tail] = word.match(/^(.*?)([.,!?]*)$/);
+                    const n = t.hero.statementAccents.indexOf(core);
+                    return (
+                        <React.Fragment key={i}>
+                            <span className="word-mask">
+                                <motion.span
+                                    className="inline-block whitespace-nowrap"
+                                    initial={still ? false : { y: '112%' }}
+                                    animate={{ y: shown ? '0%' : '112%' }}
+                                    transition={rise(i * 0.06)}
+                                >
+                                    {n < 0 ? word : <><AccentWord word={core} lit={n < lit} still={still} />{tail}</>}
+                                </motion.span>
+                            </span>
+                            {i < words.length - 1 && ' '}
+                        </React.Fragment>
+                    );
+                })}
             </p>
-            <p className="mt-6 text-base md:text-lg text-ink-muted font-light leading-relaxed max-w-xl mx-auto [text-wrap:balance]">
+            <motion.p
+                className="mt-6 text-base md:text-lg text-ink-muted font-light leading-relaxed max-w-xl mx-auto [text-wrap:balance]"
+                initial={still ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: shown ? 1 : 0, y: shown ? 0 : 12 }}
+                transition={rise(0.4)}
+            >
                 {t.hero.statementSub}
-            </p>
+            </motion.p>
         </>
     );
 };
 
-/** While the stage is pinned the floating guide steps aside. */
+/** While the scene has the stage the floating guide steps aside. */
 const markStageActive = (on) => document.documentElement.toggleAttribute('data-statement-stage', on);
 
 /**
  * A tall runway with a one-viewport stage pinned inside it. Scroll progress p
- * through the runway is the only clock: the headline holds still in the middle
- * while a street is scanned, classified and boxed behind it. The beats are in
- * BEATS (src/three/streetScan.js); the boxes close as the first accent word lights.
+ * through the runway is the only clock of the street: it is scanned, classified
+ * and boxed ("see"), its labels are written ("read") and a path is planned
+ * through it ("act"). The beats are in BEATS (src/three/streetScan.js).
+ *
+ * @param {boolean} props.overlap start on top of the hero's pinned stage. Phones
+ *   have no pinned hero, so there the words rise as the stage scrolls in.
  */
-const PinnedStatement = ({ t }) => {
+const PinnedStatement = ({ t, overlap }) => {
     const runwayRef = useRef(null);
     const sceneRef = useRef(null);
     const activeRef = useRef(false);
-    const { scrollYProgress: p } = useScroll({ target: runwayRef, offset: ['start start', 'end end'] });
+    const [armed, setArmed] = useState(false);
+    const [shown, setShown] = useState(false);
+    const [lit, setLit] = useState(0);
 
+    const { scrollY } = useScroll();
+    const { scrollYProgress: arrive } = useScroll({ target: runwayRef, offset: ['start end', 'start start'] });
+    const { scrollYProgress: pinned } = useScroll({ target: runwayRef, offset: ['start start', 'end end'] });
+    const { scrollYProgress: leave } = useScroll({ target: runwayRef, offset: ['end end', 'end start'] });
+    const p = useSpring(pinned, CAMERA);
+    const out = useSpring(leave, CAMERA);
+
+    // The overlap puts the stage near the viewport from the start. Building the
+    // street costs a frame or two, so it waits until the page has painted and is
+    // idle (usually behind the splash screen), or for the first scroll.
+    useMotionValueEvent(scrollY, 'change', (v) => { if (v > 0) setArmed(true); });
+    useEffect(() => {
+        let idle = 0;
+        const arm = () => setArmed(true);
+        const timer = setTimeout(() => {
+            if (window.requestIdleCallback) idle = window.requestIdleCallback(arm, { timeout: 2000 });
+            else arm();
+        }, 1000);
+        return () => {
+            clearTimeout(timer);
+            if (idle) window.cancelIdleCallback(idle);
+        };
+    }, []);
+    useMotionValueEvent(arrive, 'change', (v) => setShown(v >= (overlap ? 1 : 0.6)));
     useMotionValueEvent(p, 'change', (v) => {
         sceneRef.current?.progress(v);
-        const active = v > 0 && v < 1;
+        setLit(LIGHTS.filter((at) => v >= at).length);
+    });
+    // The guide stays aside until the copy has left.
+    const guideAside = () => {
+        const active = pinned.get() > 0 && leave.get() < 0.5;
         if (active === activeRef.current) return;
         activeRef.current = active;
         markStageActive(active);
-    });
+    };
+    useMotionValueEvent(pinned, 'change', guideAside);
+    useMotionValueEvent(leave, 'change', guideAside);
     useEffect(() => () => markStageActive(false), []);
 
+    const maskOpacity = useTransform(p, [0, 0.12], [0, 1]);
+    // The copy leaves the way the hero's does: up, out of focus.
+    const copyY = useTransform(out, [0, 0.7], [0, -90]);
+    const copyOpacity = useTransform(out, [0.05, 0.6], [1, 0]);
+    const copyFilter = useTransform(useTransform(out, [0, 0.6], [0, 10]), toBlur);
+    const streetOpacity = useTransform(out, [0, 0.7], [1, 0]);
+
     return (
-        <section ref={runwayRef} className="relative h-[160vh] md:h-[250vh]">
+        <section
+            ref={runwayRef}
+            className="relative pointer-events-none"
+            style={{ height: overlap ? '290vh' : '210vh', marginTop: overlap ? `-${OVERLAP}vh` : undefined }}
+        >
             <div className="sticky top-0 h-screen overflow-hidden flex items-center justify-center px-6">
-                <SceneCanvas
-                    fill
-                    load={loadStreet}
-                    onReady={(scene) => {
-                        sceneRef.current = scene;
-                        scene?.progress(p.get());
-                    }}
-                />
-                <div className="absolute inset-0 pointer-events-none" style={MASK} aria-hidden="true" />
-                <div className="relative z-10 text-center pointer-events-none">
-                    <Headline t={t} progress={p} />
-                </div>
+                <motion.div className="absolute inset-0" style={{ opacity: streetOpacity }}>
+                    <div className="absolute inset-0" style={STREET}>
+                        {armed && (
+                            <SceneCanvas
+                                fill
+                                load={loadStreet}
+                                onReady={(scene) => {
+                                    sceneRef.current = scene;
+                                    scene?.progress(p.get());
+                                }}
+                            />
+                        )}
+                    </div>
+                    <motion.div className="absolute inset-0" style={{ ...MASK, opacity: maskOpacity }} aria-hidden="true" />
+                </motion.div>
+                <motion.div className="relative z-10 text-center" style={{ y: copyY, opacity: copyOpacity, filter: copyFilter }}>
+                    <div className={LIFT}>
+                        <Headline t={t} shown={shown} lit={lit} />
+                    </div>
+                </motion.div>
             </div>
         </section>
     );
@@ -137,10 +209,14 @@ const StillStatement = ({ t }) => {
 
     return (
         <section ref={ref} className="relative min-h-screen overflow-hidden flex items-center justify-center px-6">
-            <SceneCanvas fill load={loadStreet} onReady={(scene) => scene?.progress(0.6)} />
+            <div className="absolute inset-0" style={STREET}>
+                <SceneCanvas fill load={loadStreet} onReady={(scene) => scene?.progress(1)} />
+            </div>
             <div className="absolute inset-0 pointer-events-none" style={MASK} aria-hidden="true" />
             <div className="relative z-10 text-center">
-                <Headline t={t} />
+                <div className={LIFT}>
+                    <Headline t={t} still />
+                </div>
             </div>
         </section>
     );
@@ -148,5 +224,7 @@ const StillStatement = ({ t }) => {
 
 export const StatementSection = ({ t }) => {
     const reduced = usePrefersReducedMotion();
-    return reduced ? <StillStatement t={t} /> : <PinnedStatement t={t} />;
+    const canPin = useCanPin(); // the hero's own rule
+    if (reduced) return <StillStatement t={t} />;
+    return <PinnedStatement key={canPin ? 'over' : 'flow'} t={t} overlap={canPin} />;
 };
