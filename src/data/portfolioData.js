@@ -1,8 +1,8 @@
 export const portfolioData = {
   personalInfo: {
     name: "Ashwin",
-    title: "AI Engineer for Autonomous Systems",
-    bio: "Master's student in AI Engineering for Autonomous Systems at THI Germany, specializing in Computer Vision, Deep Learning perception, and LLM/RAG systems. Experienced in deploying real-time vision pipelines and edge inference. Actively seeking roles as a Computer Vision Engineer, AI Engineer, or Autonomous Driving / Perception Engineer.",
+    title: "AI Engineer · Computer Vision & Generative AI",
+    bio: "Master's student in AI Engineering for Autonomous Systems at THI Germany, specializing in Computer Vision, Deep Learning perception, and LLM/RAG systems. Experienced in deploying real-time vision pipelines and edge inference. Actively seeking roles as an AI Engineer, Generative AI Engineer, Computer Vision Engineer, or Autonomous Driving / Perception Engineer.",
     email: "mashwinvignesh@gmail.com",
     phone: "+49 15560090137",
     location: "Ingolstadt, Germany",
@@ -10,7 +10,7 @@ export const portfolioData = {
     linkedin: "https://www.linkedin.com/in/ashwin-aias",
     resumeUrl: "/Ashwin_Vignesh_M_Resume.pdf",
     recruiterFacts: [
-      { label: "Target Roles", value: "Computer Vision • ADAS Perception • GenAI" },
+      { label: "Target Roles", value: "AI Engineer • Generative AI / LLM • Computer Vision • ADAS" },
       { label: "Contract Types", value: "Full-Time • Working Student • Master's Thesis" },
       { label: "Location & Mobility", value: "Ingolstadt, DE (Open to Munich / EU / Remote)" },
       { label: "Industry Exp", value: "2+ Yrs Enterprise IT (DXC Technology)" }

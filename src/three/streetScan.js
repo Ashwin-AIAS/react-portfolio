@@ -1,5 +1,5 @@
 /**
- * "I teach machines to see." A LiDAR sweep fills an empty street with grey
+ * The street behind the headline. A LiDAR sweep fills an empty street with grey
  * points, the points take on a colour per class, and 3D boxes close around the
  * cars and people. Scroll progress p is the only clock, as before.
  */
@@ -9,7 +9,7 @@ import {
 } from 'three';
 import { CLASS, scanStreet } from './lidar';
 
-/** Where each part of the story sits on the scroll. The word lights at 0.49 to 0.52. */
+/** Where each part of the story sits on the scroll. "see" lights at 0.49 to 0.52, as the boxes close. */
 export const BEATS = { scan: [0.02, 0.34], classes: [0.3, 0.48], boxes: [0.42, 0.53] };
 
 const VERT = /* glsl */ `

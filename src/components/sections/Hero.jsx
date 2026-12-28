@@ -84,8 +84,8 @@ const RoleTicker = ({ badge }) => {
     const roles = useMemo(() => [
         badge.toUpperCase(),
         "COMPUTER VISION & PERCEPTION ENGINEER",
-        "AUTONOMOUS DRIVING & SENSOR FUSION",
         "MULTIMODAL & GRAPH RAG ARCHITECT",
+        "AUTONOMOUS DRIVING & SENSOR FUSION",
         "EDGE PYTORCH & C++ HPC INFERENCE",
     ], [badge]);
     const [roleIndex, setRoleIndex] = useState(0);
@@ -157,7 +157,7 @@ const IntroCopy = ({ t, onPreviewCv }) => {
             {/* Minimalist Live Availability Pill */}
             <div className="flex items-center gap-2 mb-6 text-xs font-mono text-ink-muted">
                 <span className="w-2 h-2 rounded-full bg-ok animate-pulse flex-shrink-0" />
-                <span>Available for <strong>Computer Vision & Autonomous Systems</strong> roles &middot; Ingolstadt, Germany / Remote</span>
+                <span>{t.hero.availableFor} <strong>{t.hero.availableRoles}</strong> {t.hero.availableWhere}</span>
             </div>
 
             {/* Streamlined Action Deck with Direct CV Download & Preview */}

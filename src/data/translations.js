@@ -10,9 +10,9 @@ export const translations = {
       cv: "Resume"
     },
     hero: {
-      badge: "AI Engineer for Autonomous Systems",
+      badge: "AI Engineer · Computer Vision & Generative AI",
       greeting: "Hi, I'm",
-      bio: "Master's student in AI Engineering for Autonomous Systems at THI Germany, specializing in Computer Vision, Deep Learning perception, and LLM/RAG systems. Experienced in deploying real-time vision pipelines and edge inference. Actively seeking roles as a Computer Vision Engineer, AI Engineer, or Autonomous Driving / Perception Engineer.",
+      bio: "Master's student in AI Engineering for Autonomous Systems at THI Germany, specializing in Computer Vision, Deep Learning perception, and LLM/RAG systems. Experienced in deploying real-time vision pipelines and edge inference. Actively seeking roles as an AI Engineer, Generative AI Engineer, Computer Vision Engineer, or Autonomous Driving / Perception Engineer.",
       downloadCv: "Download CV",
       previewCv: "Preview CV",
       viewProjects: "View Projects",
@@ -20,13 +20,17 @@ export const translations = {
       startAudioTour: "Start Audio Tour",
       audioTourActive: "Audio Tour Active",
       askAssistant: "Ask AI Assistant",
-      statement: "I teach machines to see.",
-      // The word the statement scene lights up; must appear in `statement`.
-      statementAccent: "see.",
-      statementSub: "Perception, sensor fusion and LLM systems for vehicles that drive themselves.",
+      statement: "I teach machines to see, read and act.",
+      // The words the statement scene lights up, one after another; each must
+      // appear in `statement`, in this order.
+      statementAccents: ["see", "read", "act"],
+      statementSub: "Computer vision, RAG systems and LLM agents, from self-driving cars to generative AI.",
+      availableFor: "Available for",
+      availableRoles: "AI Engineer, Generative AI & Computer Vision",
+      availableWhere: "roles · Ingolstadt / Remote",
       scrollCue: "Scroll",
       recruiterFacts: [
-        { label: "Target Roles", value: "Computer Vision • ADAS Perception • GenAI" },
+        { label: "Target Roles", value: "AI Engineer • Generative AI / LLM • Computer Vision • ADAS" },
         { label: "Availability", value: "Full-Time • Working Student • Thesis" },
         { label: "Location", value: "Ingolstadt, DE (Munich / EU / Remote)" },
         { label: "Experience", value: "2+ Yrs Enterprise IT (DXC)" }
@@ -185,9 +189,9 @@ export const translations = {
       cv: "Lebenslauf"
     },
     hero: {
-      badge: "KI-Ingenieur für Autonome Systeme",
+      badge: "KI-Ingenieur · Computer Vision & Generative KI",
       greeting: "Hallo, ich bin",
-      bio: "Masterstudent im Bereich KI-Engineering für Autonome Systeme an der THI, spezialisiert auf Computer Vision, Deep Learning Perception und LLM/RAG-Systeme. Erfahren in der Bereitstellung von Echtzeit-Vision-Pipelines und Edge-Inferenz. Aktiv auf der Suche nach Positionen als Computer Vision Engineer, KI-Ingenieur oder Perception / Autonomous Driving Engineer.",
+      bio: "Masterstudent im Bereich KI-Engineering für Autonome Systeme an der THI, spezialisiert auf Computer Vision, Deep Learning Perception und LLM/RAG-Systeme. Erfahren in der Bereitstellung von Echtzeit-Vision-Pipelines und Edge-Inferenz. Aktiv auf der Suche nach Positionen als KI-Ingenieur, Generative AI Engineer, Computer Vision Engineer oder Perception / Autonomous Driving Engineer.",
       downloadCv: "CV Herunterladen",
       previewCv: "CV Vorschau",
       viewProjects: "Projekte ansehen",
@@ -195,12 +199,15 @@ export const translations = {
       startAudioTour: "Audio-Tour starten",
       audioTourActive: "Audio-Tour aktiv",
       askAssistant: "KI-Assistent fragen",
-      statement: "Ich bringe Maschinen das Sehen bei.",
-      statementAccent: "Sehen",
-      statementSub: "Perception, Sensorfusion und LLM-Systeme für Fahrzeuge, die selbst fahren.",
+      statement: "Ich bringe Maschinen das Sehen, Lesen und Handeln bei.",
+      statementAccents: ["Sehen", "Lesen", "Handeln"],
+      statementSub: "Computer Vision, RAG und LLM-Agenten, vom autonomen Fahren bis GenAI.",
+      availableFor: "Verfügbar für",
+      availableRoles: "AI Engineering, Generative AI & Computer Vision",
+      availableWhere: "· Ingolstadt / Remote",
       scrollCue: "Scrollen",
       recruiterFacts: [
-        { label: "Zielrollen", value: "Computer Vision • ADAS Perception • GenAI" },
+        { label: "Zielrollen", value: "AI Engineer • Generative AI / LLM • Computer Vision • ADAS" },
         { label: "Vertragsart", value: "Vollzeit • Werkstudent • Masterarbeit" },
         { label: "Standort", value: "Ingolstadt, DE (München / EU / Remote)" },
         { label: "Erfahrung", value: "2+ J. Enterprise IT (DXC)" }
