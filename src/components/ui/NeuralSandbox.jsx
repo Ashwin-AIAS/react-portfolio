@@ -677,13 +677,16 @@ const SensorFusionLab = () => {
         const canvas = canvasRef.current;
         if (!canvas) return undefined;
         const ctx = canvas.getContext('2d');
-        let rafId;
+        const STEP = 1 / 30;
+        let rafId = 0;
+        let last = 0;
+        let owed = 0; // time that has passed but is not simulated yet
 
         const stepSimulation = () => {
             const s = simRef.current;
             const W = canvas.width;
             const H = canvas.height;
-            const dt = 1 / 30;
+            const dt = STEP;
             s.t += dt;
             s.frameCount += 1;
 
@@ -912,11 +915,34 @@ const SensorFusionLab = () => {
                 });
             }
 
-            rafId = requestAnimationFrame(stepSimulation);
         };
 
-        rafId = requestAnimationFrame(stepSimulation);
-        return () => cancelAnimationFrame(rafId);
+        // 30 steps per second on every screen, however often it refreshes.
+        const frame = (now) => {
+            rafId = requestAnimationFrame(frame);
+            owed += Math.min(Math.max((now - last) / 1000, 0), 0.1);
+            last = now;
+            while (owed >= STEP) {
+                owed -= STEP;
+                stepSimulation();
+            }
+        };
+        // Nothing runs while the lab is off screen.
+        const io = new IntersectionObserver((entries) => {
+            const visible = entries.at(-1).isIntersecting;
+            if (visible && !rafId) {
+                last = performance.now();
+                rafId = requestAnimationFrame(frame);
+            } else if (!visible && rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = 0;
+            }
+        });
+        io.observe(canvas);
+        return () => {
+            io.disconnect();
+            cancelAnimationFrame(rafId);
+        };
     }, [lidarActive, radarActive, weatherNoise, autoTrajectory]);
 
     const handlePointerMove = (e) => {
