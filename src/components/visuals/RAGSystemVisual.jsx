@@ -1,6 +1,9 @@
 import React from 'react';
+import { SceneVisual } from './SceneVisual';
 
-const RAGSystemVisual = () => (
+const load = () => import('../../three/passageSpace').then((m) => m.createPassageSpace);
+
+const FlatRAGSystem = () => (
     <div className="w-full h-48 bg-black/50 relative overflow-hidden flex items-center justify-center">
         {/* Style tags removed */}
         <div className="flex items-center gap-3">
@@ -26,5 +29,7 @@ const RAGSystemVisual = () => (
         <div className="absolute bottom-2 left-1/2 -translate-x-1/2 text-[10px] text-gray-500 tracking-widest font-mono">DOC → VECTORS → ANSWER</div>
     </div>
 );
+
+const RAGSystemVisual = ({ onTop }) => <SceneVisual load={load} fallback={<FlatRAGSystem />} onTop={onTop} />;
 
 export default RAGSystemVisual;
