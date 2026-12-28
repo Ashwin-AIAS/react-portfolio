@@ -230,6 +230,7 @@ export const portfolioData = {
       visualComponent: 'LidarFusion',
       githubUrl: "https://github.com/Ashwin-AIAS/Lidar-Camera-Radar",
       liveUrl: "#",
+      featured: true,
       category: "Autonomous Systems",
       metrics: [
         { label: "Datasets", value: "KITTI & Waymo Multi-Modal Benchmarks" },
