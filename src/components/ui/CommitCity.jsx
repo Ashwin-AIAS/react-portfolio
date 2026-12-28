@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useInView } from 'framer-motion';
 import { SceneCanvas } from '../../three/SceneCanvas';
 import { usePrefersReducedMotion } from '../../hooks/useMediaQuery';
+import { useSceneStage } from '../../hooks/useSceneStage';
 import '../../three/scene.css';
 
 const loadCity = () => import('../../three/commitCity').then((m) => m.createCommitCity);
@@ -36,10 +37,7 @@ export const CommitCity = ({ days, level, flat, t, lang }) => {
 
     useEffect(() => { sceneRef.current?.setLang(lang); }, [lang]);
 
-    useEffect(() => {
-        document.documentElement.toggleAttribute('data-scene-stage', onStage && is3D);
-        return () => document.documentElement.removeAttribute('data-scene-stage');
-    }, [onStage, is3D]);
+    useSceneStage(onStage && is3D);
 
     return (
         <div ref={boxRef}>
