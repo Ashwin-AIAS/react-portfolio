@@ -1,0 +1,16 @@
+/* While a 3D scene has the stage, the floating guide steps aside: its card
+   would cover the right side of the chart and the people in the street. The
+   narration keeps playing. !important because framer-motion animates the
+   card's opacity inline. */
+.vg-hud-card,
+.vg-avatar-wrap {
+  transition: opacity 0.35s ease;
+}
+
+html[data-statement-stage] .vg-hud-card,
+html[data-statement-stage] .vg-avatar-wrap,
+html[data-scene-stage] .vg-hud-card,
+html[data-scene-stage] .vg-avatar-wrap {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}

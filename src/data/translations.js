@@ -113,7 +113,10 @@ export const translations = {
       totalCommits: "Total Commits",
       currentStreak: "Current Streak",
       topLanguage: "Top Language",
-      days: "days"
+      days: "days",
+      chartLabel: "3D bar chart of my GitHub contributions in the last year, one bar per day. Busiest day,",
+      showFlat: "Show the flat chart",
+      show3D: "Show the 3D chart"
     },
     footer: {
       rights: "All rights reserved.",
@@ -282,7 +285,10 @@ export const translations = {
       totalCommits: "Commits gesamt",
       currentStreak: "Aktuelle Serie",
       topLanguage: "Top-Sprache",
-      days: "Tage"
+      days: "Tage",
+      chartLabel: "3D-Balkendiagramm meiner GitHub-Beiträge im letzten Jahr, ein Balken pro Tag. Aktivster Tag,",
+      showFlat: "Flaches Diagramm anzeigen",
+      show3D: "3D-Diagramm anzeigen"
     },
     footer: {
       rights: "Alle Rechte vorbehalten.",

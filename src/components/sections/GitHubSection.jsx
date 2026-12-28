@@ -3,6 +3,7 @@ import { Section } from '../ui/Section';
 import { Card } from '../ui/Card';
 import { AnimateOnScroll } from '../ui/AnimateOnScroll';
 import { StatCounter } from '../ui/StatCounter';
+import { CommitCity } from '../ui/CommitCity';
 
 // The heatmap used GitHub's own green ramp — the one hue on the page that
 // belonged to another product. It now steps through the site's accent, via
@@ -39,6 +40,33 @@ const StatPanel = ({ label, value, loading, delay, mono = true }) => (
             </div>
         </Card>
     </AnimateOnScroll>
+);
+
+// The flat year grid: shown while the 3D chart loads, without WebGL, and on request.
+const HeatGrid = ({ days, t }) => (
+    <div className="w-full overflow-x-auto custom-scrollbar pb-2">
+        <div className="min-w-[800px]">
+            <div className="grid grid-rows-7 grid-flow-col gap-[3px]">
+                {days.map((day, i) => (
+                    <div
+                        key={`heatmap-${i}`}
+                        className="w-3 h-3"
+                        style={{ backgroundColor: HEAT_STEPS[heatLevel(day.count)] }}
+                        title={`${day.date}: ${day.count} commits`}
+                    />
+                ))}
+            </div>
+            <div className="flex items-center justify-end gap-2 mt-4">
+                <span className="label">{t.github.less}</span>
+                <div className="flex gap-1">
+                    {HEAT_STEPS.map((step, i) => (
+                        <div key={i} className="w-3 h-3" style={{ backgroundColor: step }} />
+                    ))}
+                </div>
+                <span className="label">{t.github.more}</span>
+            </div>
+        </div>
+    </div>
 );
 
 export const GitHubSection = ({ t }) => {
@@ -117,7 +145,7 @@ export const GitHubSection = ({ t }) => {
                 <AnimateOnScroll>
                     <Card>
                         <div className="p-6 md:p-7">
-                            <div className="flex items-baseline gap-3 mb-6 pb-3 border-b border-rule">
+                            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-6 pb-3 border-b border-rule">
                                 <span className="label label-accent">Activity</span>
                                 <span className="label truncate">Trailing 365 days</span>
                                 {!loading && !error && (
@@ -138,29 +166,7 @@ export const GitHubSection = ({ t }) => {
                                     GitHub stats temporarily unavailable
                                 </div>
                             ) : (
-                                <div className="w-full overflow-x-auto custom-scrollbar pb-2">
-                                    <div className="min-w-[800px]">
-                                        <div className="grid grid-rows-7 grid-flow-col gap-[3px]">
-                                            {stats.heatmap.map((day, i) => (
-                                                <div
-                                                    key={`heatmap-${i}`}
-                                                    className="w-3 h-3"
-                                                    style={{ backgroundColor: HEAT_STEPS[heatLevel(day.count)] }}
-                                                    title={`${day.date}: ${day.count} commits`}
-                                                />
-                                            ))}
-                                        </div>
-                                        <div className="flex items-center justify-end gap-2 mt-4">
-                                            <span className="label">{t.github.less}</span>
-                                            <div className="flex gap-1">
-                                                {HEAT_STEPS.map((step, i) => (
-                                                    <div key={i} className="w-3 h-3" style={{ backgroundColor: step }} />
-                                                ))}
-                                            </div>
-                                            <span className="label">{t.github.more}</span>
-                                        </div>
-                                    </div>
-                                </div>
+                                <CommitCity days={stats.heatmap} level={heatLevel} t={t} flat={<HeatGrid days={stats.heatmap} t={t} />} />
                             )}
                         </div>
                     </Card>
