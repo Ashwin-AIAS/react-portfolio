@@ -20,7 +20,8 @@ export const SceneCanvas = ({ load, options, onReady, onFail, fallback = null, p
     const [state, setState] = useState('idle'); // idle | ready | failed
 
     useEffect(() => {
-        const io = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { rootMargin: '60% 0px' });
+        // The last entry is the current one: a busy page delivers several at once.
+        const io = new IntersectionObserver((entries) => setNear(entries.at(-1).isIntersecting), { rootMargin: '60% 0px' });
         io.observe(hostRef.current);
         return () => io.disconnect();
     }, []);
@@ -31,7 +32,8 @@ export const SceneCanvas = ({ load, options, onReady, onFail, fallback = null, p
         (async () => {
             try {
                 const [{ mountScene, hasWebGL }, create] = await Promise.all([import('./runtime'), latest.current.load()]);
-                if (gone) return;
+                // React removes the canvas a moment before this effect is cleaned up.
+                if (gone || !canvasRef.current) return;
                 if (!hasWebGL()) throw new Error('no webgl');
                 const mounted = mountScene(canvasRef.current, create, latest.current.options);
                 mountedRef.current = mounted;

@@ -101,7 +101,7 @@ export const mountScene = (canvas, createScene, options = {}) => {
 
     const ro = new ResizeObserver(size);
     ro.observe(host);
-    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }, { rootMargin: '10%' });
+    const io = new IntersectionObserver((entries) => { visible = entries.at(-1).isIntersecting; sync(); }, { rootMargin: '10%' });
     io.observe(host);
     // Palette and light mode are classes on <html>.
     const mo = new MutationObserver(paint);
