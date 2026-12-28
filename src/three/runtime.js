@@ -69,7 +69,8 @@ export const mountScene = (canvas, createScene, options = {}) => {
 
     const frame = (now) => {
         raf = requestAnimationFrame(frame);
-        const dt = Math.min((now - last) / 1000, 0.05);
+        // A frame can carry a time stamp from just before the loop started.
+        const dt = Math.min(Math.max((now - last) / 1000, 0), 0.05);
         last = now;
         if (scene.awake?.() !== false) scene.render(dt);
     };
