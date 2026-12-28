@@ -15,8 +15,9 @@ const longDate = (iso, lang) =>
  * @param {{ date: string, count: number }[]} days oldest first
  * @param {(count: number) => 0|1|2|3|4} level the heat step of a day
  * @param {React.ReactNode} flat the existing grid
+ * @param {string} lang language of the dates and month names
  */
-export const CommitCity = ({ days, level, flat, t }) => {
+export const CommitCity = ({ days, level, flat, t, lang }) => {
     const boxRef = useRef(null);
     const sceneRef = useRef(null);
     const still = usePrefersReducedMotion();
@@ -25,7 +26,6 @@ export const CommitCity = ({ days, level, flat, t }) => {
     const [tip, setTip] = useState(null);
     const [is3D, setIs3D] = useState(true);
     const [can3D, setCan3D] = useState(true);
-    const lang = document.documentElement.lang || 'en';
     const busiest = days.reduce((a, b) => (b.count > a.count ? b : a));
 
     useEffect(() => {
@@ -33,6 +33,8 @@ export const CommitCity = ({ days, level, flat, t }) => {
         if (still) sceneRef.current?.finish();
         else sceneRef.current?.start();
     }, [seen, still]);
+
+    useEffect(() => { sceneRef.current?.setLang(lang); }, [lang]);
 
     useEffect(() => {
         document.documentElement.toggleAttribute('data-scene-stage', onStage && is3D);

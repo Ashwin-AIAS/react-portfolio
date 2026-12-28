@@ -13,6 +13,7 @@ const FLAT = 0.12;             // a day without commits is still a tile
 const GROW_SECONDS = 0.7;      // one bar
 const SWEEP_SECONDS = 1.3;     // first week to last week
 const MAX_YAW = MathUtils.degToRad(28);
+const SPOTS = 7;               // camera positions worked out per side of the drag
 
 /** Square root scale: busy days stand out without flattening the quiet ones. */
 export const barHeight = (count, max) => (count ? FLAT + 5.2 * Math.sqrt(count / Math.max(max, 1)) : FLAT);
@@ -66,7 +67,8 @@ export const createCommitCity = ({ renderer, canvas, days, level, lang = 'en', o
     months.rotation.x = -Math.PI / 2;
     months.position.set(0, 0.01, 5.1);
     root.add(months);
-    const writeMonths = (tone) => {
+    let tone = '';
+    const writeMonths = () => {
         const ctx = strip.getContext('2d');
         ctx.clearRect(0, 0, strip.width, strip.height);
         ctx.font = '500 46px "IBM Plex Mono", ui-monospace, monospace';
@@ -96,8 +98,8 @@ export const createCommitCity = ({ renderer, canvas, days, level, lang = 'en', o
     let grown = false;
     let started = false;
     let dirty = true;
-    let pan = 0; // camera offset that centres the chart at the resting angle
-    let spot = null; // camera height, distance
+    let pitch = 0;
+    let spots = null; // camera pan, drop and distance at evenly spaced angles, see resize
 
     const pose = (t) => {
         cells.forEach((c, i) => {
@@ -162,11 +164,18 @@ export const createCommitCity = ({ renderer, canvas, days, level, lang = 'en', o
         start() { started = true; dirty = true; },
         /** Jump to the finished chart, for visitors who asked for less motion. */
         finish() { started = true; dirty = true; clock = 99; },
+        setLang(next) {
+            if (next === lang) return;
+            lang = next;
+            writeMonths();
+            dirty = true;
+        },
         theme(c) {
             ramp = [c.heat0, c.heat1, c.heat2, c.heat3, c.heat4].map((x) => new Color(x));
             highlight = new Color(c.ink);
             plate.material.color.set(c.surface);
-            writeMonths(c.muted);
+            tone = c.muted;
+            writeMonths();
             ambient.intensity = c.light ? 2.1 : 1.5;
             sun.intensity = c.light ? 1.9 : 2.6;
             paint();
@@ -176,34 +185,50 @@ export const createCommitCity = ({ renderer, canvas, days, level, lang = 'en', o
             camera.updateProjectionMatrix();
             // Step back until the whole year fits at the resting angle, and
             // pan so that it sits in the middle in spite of the perspective.
-            const pitch = MathUtils.degToRad(w < 640 ? 34 : 30);
+            pitch = MathUtils.degToRad(w < 640 ? 34 : 30);
             const half = Math.tan(MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
             // On a phone the year runs into the depth, which keeps the bars big.
             rest = MathUtils.degToRad(w < 640 ? -62 : -13);
             yaw = target = rest;
+            dirty = true;
+            const fit = (angle, from, floor) => {
+                root.rotation.y = angle;
+                root.updateMatrixWorld();
+                const ends = [-1, 1].flatMap((sx) => [[-4, 0], [-4, 3], [5.8, 0]].map(([z, y]) => (
+                    new Vector3(sx * (weeks * CELL * 0.5 + 0.4), y, z).applyMatrix4(root.matrixWorld)
+                )));
+                let pan = 0;
+                let drop = 0; // lowers the camera, which uses the room above the bars
+                let dist = from;
+                for (; dist < 400; dist += 1) {
+                    camera.position.set(pan, Math.sin(pitch) * dist - drop, Math.cos(pitch) * dist);
+                    camera.lookAt(pan, 1.1 - drop, 0);
+                    camera.updateMatrixWorld();
+                    const seen = ends.map((v) => v.clone().project(camera));
+                    const lo = Math.min(...seen.map((v) => v.x));
+                    const hi = Math.max(...seen.map((v) => v.x));
+                    const low = Math.min(...seen.map((v) => v.y));
+                    const high = Math.max(...seen.map((v) => v.y));
+                    if (hi - lo < 1.94 && Math.abs(hi + lo) < 0.06 && low > floor && (!drop || high < 0.9)) break;
+                    if (low < floor || (drop && high > 0.9)) drop -= ((high + low) / 2) * (half / camera.aspect) * dist * 0.7;
+                    pan += ((hi + lo) / 2) * half * dist * 0.5;
+                }
+                return { pan, drop, dist };
+            };
+            // A turned chart can be wider or reach lower than the resting one,
+            // so fit it at angles across the whole drag range as well.
+            // Those only ever step back from the resting distance.
+            const atRest = fit(rest, 12, -Infinity);
+            spots = Array.from({ length: 2 * SPOTS + 1 }, (_, i) => (
+                i === SPOTS ? atRest : fit(rest + ((i - SPOTS) / SPOTS) * MAX_YAW, atRest.dist, -0.97)
+            ));
             root.rotation.y = rest;
             root.updateMatrixWorld();
-            const ends = [-1, 1].flatMap((sx) => [[-4, 0], [-4, 3], [5.8, 0]].map(([z, y]) => (
-                new Vector3(sx * (weeks * CELL * 0.5 + 0.4), y, z).applyMatrix4(root.matrixWorld)
-            )));
-            pan = 0;
-            dirty = true;
-            for (let dist = 12; dist < 400; dist += 1) {
-                camera.position.set(pan, Math.sin(pitch) * dist, Math.cos(pitch) * dist);
-                camera.lookAt(pan, 1.1, 0);
-                camera.updateMatrixWorld();
-                const xs = ends.map((v) => top.copy(v).project(camera).x);
-                const lo = Math.min(...xs);
-                const hi = Math.max(...xs);
-                spot = { y: Math.sin(pitch) * dist, z: Math.cos(pitch) * dist };
-                if (hi - lo < 1.94 && Math.abs(hi + lo) < 0.06) break;
-                pan += ((hi + lo) / 2) * half * dist * 0.5;
-            }
         },
         awake: () => dirty || Boolean(dragFrom) || (started && !grown)
             || Math.abs(target - yaw) > 1e-4 || Math.abs(rest - target) > 1e-4,
         render(dt) {
-            if (!spot) return;
+            if (!spots) return;
             if (started && !grown) {
                 clock += dt;
                 grown = clock > SWEEP_SECONDS + GROW_SECONDS + 0.3;
@@ -214,9 +239,14 @@ export const createCommitCity = ({ renderer, canvas, days, level, lang = 'en', o
             if (!dragFrom) target += (rest - target) * Math.min(dt * 0.6, 1);
             yaw += (target - yaw) * Math.min(dt * 8, 1);
             root.rotation.y = yaw;
-            const x = pan * (Math.sin(yaw) / Math.sin(rest));
-            camera.position.set(x, spot.y, spot.z);
-            camera.lookAt(x, 1.1, 0);
+            const at = MathUtils.clamp(((yaw - rest) / MAX_YAW + 1) * SPOTS, 0, 2 * SPOTS);
+            const a = spots[Math.floor(at)];
+            const b = spots[Math.ceil(at)];
+            const x = MathUtils.lerp(a.pan, b.pan, at % 1);
+            const dist = MathUtils.lerp(a.dist, b.dist, at % 1);
+            const drop = MathUtils.lerp(a.drop, b.drop, at % 1);
+            camera.position.set(x, Math.sin(pitch) * dist - drop, Math.cos(pitch) * dist);
+            camera.lookAt(x, 1.1 - drop, 0);
             dirty = false;
             renderer.render(scene, camera);
         },

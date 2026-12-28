@@ -69,7 +69,7 @@ const HeatGrid = ({ days, t }) => (
     </div>
 );
 
-export const GitHubSection = ({ t }) => {
+export const GitHubSection = ({ t, lang }) => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
     const [stats, setStats] = useState({
@@ -166,7 +166,7 @@ export const GitHubSection = ({ t }) => {
                                     GitHub stats temporarily unavailable
                                 </div>
                             ) : (
-                                <CommitCity days={stats.heatmap} level={heatLevel} t={t} flat={<HeatGrid days={stats.heatmap} t={t} />} />
+                                <CommitCity days={stats.heatmap} level={heatLevel} t={t} lang={lang} flat={<HeatGrid days={stats.heatmap} t={t} />} />
                             )}
                         </div>
                     </Card>

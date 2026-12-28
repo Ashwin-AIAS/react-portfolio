@@ -344,7 +344,7 @@ export default function App() {
                     <SectionSeam />
                     <SkillsSection t={t} />
                     <SectionSeam />
-                    <GitHubSection t={t} />
+                    <GitHubSection t={t} lang={lang} />
                     <SectionSeam />
                     <ProjectsSection t={t} />
                     <SectionSeam />
