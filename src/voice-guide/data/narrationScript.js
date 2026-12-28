@@ -105,9 +105,9 @@ export const NARRATION = [
     label: 'Skills',
     intro: [
       {
-        text: 'Here is my core technical stack: real-time computer vision with YOLO and OpenCV, PyTorch neural architectures, and C++ inference optimized for edge hardware.',
+        text: 'Here is my core technical stack: computer vision with YOLO and OpenCV, RAG systems and LLM agents, and C++ inference for edge hardware.',
         audio: '/audio/narration/ashwin/skills-1.mp3',
-        estimatedMs: 10536,
+        estimatedMs: 9768,
       },
     ],
     revisit: {
@@ -139,9 +139,9 @@ export const NARRATION = [
     label: 'Projects',
     intro: [
       {
-        text: 'Here are my flagship deployments: GymVision for real-time biomechanics; JARVIS, an autonomous voice agent; and zero-framework C++ CNN inference engines.',
+        text: 'Here are my flagship deployments: GymVision for real-time pose tracking; JARVIS, my voice agent; and a RAG system that answers from your documents.',
         audio: '/audio/narration/ashwin/projects-1.mp3',
-        estimatedMs: 11304,
+        estimatedMs: 10296,
       },
       {
         text: 'Each project expands to show the architecture, tech stack, and source repository.',

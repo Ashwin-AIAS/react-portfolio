@@ -81,9 +81,9 @@ export const BUMBLEBEE_NARRATION = [
     label: 'Skills',
     intro: [
       {
-        text: 'Popping the hood on his tech stack: YOLO computer vision, PyTorch neural networks, and turbo-charged C++ for edge hardware!',
+        text: 'Popping the hood on his tech stack: YOLO computer vision, RAG systems and LLM agents, and turbo-charged C++ for edge hardware!',
         audio: '/audio/narration/bumblebee/skills-1.mp3',
-        estimatedMs: 8278,
+        estimatedMs: 8906,
       },
     ],
     revisit: {
@@ -115,9 +115,9 @@ export const BUMBLEBEE_NARRATION = [
     label: 'Projects',
     intro: [
       {
-        text: 'Here are the heavy hitters: GymVision real-time pose tracking, the JARVIS voice agent, and a pure C++ neural engine built from scratch!',
+        text: 'Here are the heavy hitters: GymVision real-time pose tracking, the JARVIS voice agent, and a RAG system that pulls answers straight from your documents!',
         audio: '/audio/narration/bumblebee/projects-1.mp3',
-        estimatedMs: 9743,
+        estimatedMs: 10045,
       },
       {
         text: 'Tap any build to pop the schematics and check out the source code!',

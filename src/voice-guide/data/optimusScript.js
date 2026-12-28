@@ -105,9 +105,9 @@ export const OPTIMUS_NARRATION = [
     label: 'Skills & Arsenal',
     intro: [
       {
-        text: 'A formidable arsenal: Computer Vision with YOLO and OpenCV, PyTorch neural architectures, and C++ inference engines optimized for edge hardware.',
+        text: 'A formidable arsenal: Computer Vision with YOLO and OpenCV, RAG systems and LLM agents, and C++ inference engines for edge hardware.',
         audio: '/audio/narration/optimus/skills-1.mp3',
-        estimatedMs: 12144,
+        estimatedMs: 11976,
       },
     ],
     revisit: {
@@ -139,9 +139,9 @@ export const OPTIMUS_NARRATION = [
     label: 'Deployed Systems',
     intro: [
       {
-        text: 'Behold his primary deployments: GymVision — real-time pose biomechanics; JARVIS — an autonomous voice agent; and zero-framework C++ CNN engines.',
+        text: 'Behold his primary deployments: GymVision — real-time pose biomechanics; JARVIS — an autonomous voice agent; and a RAG system that answers from your documents.',
         audio: '/audio/narration/optimus/projects-1.mp3',
-        estimatedMs: 12696,
+        estimatedMs: 12504,
       },
       {
         text: 'Built not merely for simulation, but for physical impact in autonomous vehicles and robotics.',

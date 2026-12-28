@@ -81,9 +81,9 @@ export const IRONMAN_NARRATION = [
     label: 'Skills',
     intro: [
       {
-        text: 'Now this is my kind of workshop: YOLO computer vision, PyTorch neural nets, and bare-metal C++ tuned for edge silicon.',
+        text: 'Now this is my kind of workshop: YOLO computer vision, RAG systems, LLM agents, and bare-metal C++ tuned for edge silicon.',
         audio: '/audio/narration/ironman/skills-1.mp3',
-        estimatedMs: 8714,
+        estimatedMs: 9498,
       },
     ],
     revisit: {
@@ -115,9 +115,9 @@ export const IRONMAN_NARRATION = [
     label: 'Projects',
     intro: [
       {
-        text: 'Flagship builds: GymVision for real-time biomechanics, his own JARVIS voice agent—flattering, by the way—and a zero-framework C++ CNN engine.',
+        text: 'Flagship builds: GymVision for real-time biomechanics, his own JARVIS voice agent—flattering, by the way—and a RAG system that actually reads the documents.',
         audio: '/audio/narration/ironman/projects-1.mp3',
-        estimatedMs: 11711,
+        estimatedMs: 11687,
       },
       {
         text: 'Pop open any card to inspect the schematics, latency numbers, and source code.',

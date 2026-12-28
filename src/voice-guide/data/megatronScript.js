@@ -120,9 +120,9 @@ export const MEGATRON_NARRATION = [
     label: 'Skills',
     intro: [
       {
-        text: 'His arsenal: computer vision with YOLO and OpenCV, PyTorch architectures, and C++ inference engines forged for edge hardware.',
+        text: 'His arsenal: computer vision with YOLO and OpenCV, RAG systems and LLM agents, and C++ inference engines forged for edge hardware.',
         audio: '/audio/narration/megatron/skills-1.mp3',
-        estimatedMs: 9335,
+        estimatedMs: 10031,
       },
     ],
     revisit: {
@@ -154,9 +154,9 @@ export const MEGATRON_NARRATION = [
     label: 'Projects',
     intro: [
       {
-        text: 'Behold his war machines. GymVision, tracking human motion in real time. A voice-controlled terminal agent. And a convolutional inference engine written in pure C++, with no frameworks at all.',
+        text: 'Behold his war machines. GymVision, tracking human motion in real time. A voice-controlled terminal agent. And a RAG system that makes every document give up its answers.',
         audio: '/audio/narration/megatron/projects-1.mp3',
-        estimatedMs: 15815,
+        estimatedMs: 14327,
       },
       {
         text: 'Each one opens to reveal its stack and its source. Inspect them, if you dare.',

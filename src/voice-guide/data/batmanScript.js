@@ -81,9 +81,9 @@ export const BATMAN_NARRATION = [
     label: 'Skills',
     intro: [
       {
-        text: 'Tactical arsenal: real-time vision with YOLO and OpenCV, deep PyTorch architectures, and low-latency C++ built for the edge.',
+        text: 'Tactical arsenal: real-time vision with YOLO and OpenCV, RAG systems and LLM agents, and low-latency C++ built for the edge.',
         audio: '/audio/narration/batman/skills-1.mp3',
-        estimatedMs: 9758,
+        estimatedMs: 10130,
       },
     ],
     revisit: {
@@ -115,9 +115,9 @@ export const BATMAN_NARRATION = [
     label: 'Projects',
     intro: [
       {
-        text: 'Field prototypes: GymVision pose kinematics, a voice-driven terminal agent, and a pure C++ convolutional engine with zero external dependencies.',
+        text: 'Field prototypes: GymVision pose kinematics, a voice-driven terminal agent, and a RAG system that answers from the documents it is given.',
         audio: '/audio/narration/batman/projects-1.mp3',
-        estimatedMs: 10684,
+        estimatedMs: 9231,
       },
       {
         text: 'Inspect any case file to review the architecture and source code.',

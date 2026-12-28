@@ -97,9 +97,9 @@ export const JARVIS_NARRATION = [
     label: 'Skills',
     intro: [
       {
-        text: 'Capability matrix: computer vision with YOLO and OpenCV, PyTorch model work, and C++ inference tuned for edge hardware.',
+        text: 'Capability matrix: computer vision with YOLO and OpenCV, RAG systems and LLM agents, and C++ inference tuned for edge hardware.',
         audio: '/audio/narration/jarvis/skills-1.mp3',
-        estimatedMs: 8976,
+        estimatedMs: 9408,
       },
     ],
     revisit: {
@@ -131,9 +131,9 @@ export const JARVIS_NARRATION = [
     label: 'Projects',
     intro: [
       {
-        text: 'Deployment manifest: GymVision, real-time pose analysis. My own build, a voice-controlled terminal agent. And a CNN inference engine written in C++ with no frameworks at all.',
+        text: 'Deployment manifest: GymVision, real-time pose analysis. My own build, a voice-controlled terminal agent. And a RAG system that answers from your documents.',
         audio: '/audio/narration/jarvis/projects-1.mp3',
-        estimatedMs: 13536,
+        estimatedMs: 11328,
       },
       {
         text: 'Each entry expands with its stack and its source repository.',
