@@ -159,6 +159,12 @@ const MetricReadout = ({ project, compact = false }) => {
 };
 
 const hasLiveUrl = (project) => project.liveUrl && project.liveUrl !== '#';
+// "#assistant" and the like: the demo is a section of this page.
+const isOnPage = (project) => project.liveUrl.startsWith('#');
+const liveLinkProps = (project) => ({
+    href: project.liveUrl,
+    ...(isOnPage(project) ? {} : { target: '_blank', rel: 'noopener noreferrer' }),
+});
 
 // NN ── CATEGORY ............ ▸ LIVE
 const ProjectMeta = ({ project, index }) => (
@@ -181,8 +187,8 @@ const ProjectLinks = ({ project, t, onInspect }) => (
             <GitHubIcon className="w-3.5 h-3.5" /> Code
         </a>
         {hasLiveUrl(project) && (
-            <a href={project.liveUrl} target="_blank" rel="noopener noreferrer" className="label label-accent hover:text-accent-strong transition-colors inline-flex items-center gap-2">
-                Live Demo <ExternalLinkIcon className="w-3 h-3" />
+            <a {...liveLinkProps(project)} className="label label-accent hover:text-accent-strong transition-colors inline-flex items-center gap-2">
+                {isOnPage(project) ? 'Try It Here' : <>Live Demo <ExternalLinkIcon className="w-3 h-3" /></>}
             </a>
         )}
         {project.architecture && onInspect && (
@@ -364,12 +370,11 @@ const ArchitectureModal = ({ project, t, onClose }) => {
                         </a>
                         {hasLiveUrl(project) && (
                             <a
-                                href={project.liveUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
+                                {...liveLinkProps(project)}
+                                onClick={isOnPage(project) ? onClose : undefined}
                                 className="btn btn-secondary py-2 px-4"
                             >
-                                Live Deployment <ExternalLinkIcon className="w-3.5 h-3.5" />
+                                {isOnPage(project) ? 'Try It Here' : <>Live Deployment <ExternalLinkIcon className="w-3.5 h-3.5" /></>}
                             </a>
                         )}
                     </div>
@@ -457,7 +462,7 @@ const ShowcaseCard = ({ project, index, onTop, t, onInspect }) => (
 
 // How far each card sits below the one before it, so the stack reads as a
 // pile rather than a single card swapping its contents.
-const STACK_STEP_REM = 1.1;
+const STACK_STEP_REM = 0.92;
 
 const StackSlot = ({ project, index, total, progress, t, onInspect }) => {
     // Card i starts receding the moment card i+1 begins to arrive, and keeps

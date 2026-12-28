@@ -29,7 +29,7 @@ export const portfolioData = {
       title: "Analyst II ERP Package Applications",
       institution: "DXC Technology, India",
       period: "Sep 2022 - Apr 2024",
-      details: "• Provided technical support for key client AT&T.\n• Utilized ticketing tools like ServiceNow for incident management.\n• Built Power BI dashboards to monitor KPIs and performance metrics.\n• Automated workflow processes using Power Automate, enhancing productivity."
+      details: "• Automated recurring data processing and reporting workflows in Python and Power Automate.\n• Built reusable scripts and internal documentation so automation jobs ran reliably across teams.\n• Created Power BI dashboards and technical reports to monitor KPIs and system performance.\n• Managed incidents in ServiceNow and provided technical support for key client AT&T."
     },
     {
       type: 'education',
@@ -305,16 +305,29 @@ export const portfolioData = {
     },
     {
       title: "Interactive Portfolio with AI Assistant",
-      description: "• Built a React-based interactive portfolio utilizing Framer Motion for advanced animations.\n• Upgraded AI recruiter assistant with Gemini Embedding 2 multimodal embeddings for semantic cross-modal match scoring.\n• Implemented an animated avatar tour guide and scroll-based interactions.",
-      technologies: ["React", "Framer Motion", "Gemini API", "Tailwind CSS"],
+      description: "• Built the AI assistant on this site: it answers questions about my work and scores a pasted job description against my profile, by text or live voice.\n• Runs Gemini behind a serverless API with streamed replies, a fallback model, rate limits and prompt-injection guardrails.",
+      technologies: ["React", "Gemini API", "Vercel Functions", "Upstash Redis", "Three.js"],
       visualComponent: 'PortfolioAI',
       githubUrl: "https://github.com/Ashwin-AIAS/react-portfolio",
-      liveUrl: "#",
+      liveUrl: "#assistant",
       category: "GenAI & RAG",
+      featured: true,
+      metric: "Live on this page: paste a job description and test it",
       metrics: [
-        { label: "AI Engine", value: "Gemini 2.5 Live Voice + Text JD Fit Analyzer" },
-        { label: "In-Browser Labs", value: "Int8 CNN Quantization + 30Hz Kalman Fusion" }
-      ]
+        { label: "AI Engine", value: "Gemini 2.5 Flash Chat + Gemini Live Voice" },
+        { label: "Output", value: "Streamed Answers + Structured Fit Report" },
+        { label: "Protection", value: "Server-Side Prompts + Rate Limits" }
+      ],
+      architecture: {
+        pipeline: ["Question or Job Description", "Origin Check + Rate Limits (Redis)", "Persona Prompt + Portfolio Data + GitHub Activity", "Gemini 2.5 Flash (with Fallback Model)", "Streamed Reply (SSE)", "Answer or Fit Report"],
+        problem: "A public AI chat is easy to misuse: an API key in the browser can be copied, and visitors can try to rewrite the assistant's instructions.",
+        tradeoff: "Moved every model call behind serverless endpoints. The browser sends only a persona id and the messages, the server owns the prompt, and if the rate limiter is unavailable the AI switches off instead of running without limits.",
+        highlights: [
+          "Voice mode uses single-use tokens that expire after 6 minutes, so the API key never reaches the browser.",
+          "Job descriptions return a structured fit report with a score, matching skills and gaps.",
+          "An automated test suite covers the API's security rules."
+        ]
+      }
     }
   ],
   certifications: [
