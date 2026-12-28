@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { useInView, motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
+import { useInView, motion, AnimatePresence, useMotionValueEvent, useScroll, useTransform } from 'framer-motion';
 import { portfolioData } from '../../data/portfolioData';
 import { Section } from '../ui/Section';
 import { Card } from '../ui/Card';
@@ -27,7 +27,8 @@ const VisualComponents = {
 // existing animated visual. Drop a file in public/projects/ and set
 // `image` in portfolioData.js and that project upgrades automatically.
 // `fill` stretches it to its parent instead (the showcase media column).
-const ProjectMedia = ({ project, featured, fill = false }) => {
+// `onTop` is false while another card of the pinned stack covers this one.
+const ProjectMedia = ({ project, featured, fill = false, onTop = true }) => {
     const ref = useRef(null);
     const isInView = useInView(ref, { once: false, margin: '300px 0px 300px 0px' });
     const Visual = VisualComponents[project.visualComponent];
@@ -53,7 +54,7 @@ const ProjectMedia = ({ project, featured, fill = false }) => {
         <div ref={ref} className={`${height} relative overflow-hidden bg-surface-2`}>
             {isInView && (
                 <Suspense fallback={<div className="w-full h-full" />}>
-                    {Visual ? <Visual /> : null}
+                    {Visual ? <Visual onTop={onTop} /> : null}
                 </Suspense>
             )}
             {/* Corner marker instead of the old full-bleed black scrim that
@@ -422,12 +423,12 @@ const ProjectCardWrapper = ({ project, index, featured = false, t, onInspect }) 
 
 // Horizontal showcase card: media column left, the write-up right. A demo
 // clip, where there is one, beats the schematic as the media.
-const ShowcaseCard = ({ project, index, t, onInspect }) => (
+const ShowcaseCard = ({ project, index, onTop, t, onInspect }) => (
     <article className="panel panel-accent showcase-card group">
         <div className="showcase-media">
             {project.demoVideoUrl
                 ? <ProjectDemoVideo project={project} />
-                : <ProjectMedia project={project} featured fill />}
+                : <ProjectMedia project={project} featured fill onTop={onTop} />}
         </div>
 
         <div className="showcase-body custom-scrollbar">
@@ -466,6 +467,12 @@ const StackSlot = ({ project, index, total, progress, t, onInspect }) => {
     const scale = useTransform(progress, [start, 1], [1, 1 - depth * 0.045]);
     const dim = useTransform(progress, [start, 1], [0, Math.min(depth * 0.2, 0.6)]);
 
+    // An IntersectionObserver calls a covered card visible, so the stack says
+    // which one is on top: the next card takes over once it is halfway in.
+    const isOnTop = (p) => Math.round(p * (total - 1)) === index;
+    const [onTop, setOnTop] = useState(() => isOnTop(progress.get()));
+    useMotionValueEvent(progress, 'change', (p) => setOnTop(isOnTop(p)));
+
     return (
         <div className="showcase-slot" style={{ paddingTop: `calc(6rem + ${index * STACK_STEP_REM}rem)` }}>
             <motion.div
@@ -475,7 +482,7 @@ const StackSlot = ({ project, index, total, progress, t, onInspect }) => {
                     height: `min(34rem, calc(100vh - ${8 + total * STACK_STEP_REM}rem))`,
                 }}
             >
-                <ShowcaseCard project={project} index={index} t={t} onInspect={onInspect} />
+                <ShowcaseCard project={project} index={index} onTop={onTop} t={t} onInspect={onInspect} />
                 <motion.div className="showcase-dim" style={{ opacity: dim }} aria-hidden="true" />
             </motion.div>
         </div>

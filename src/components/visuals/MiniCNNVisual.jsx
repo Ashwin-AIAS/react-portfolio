@@ -1,6 +1,9 @@
 import React from 'react';
+import { SceneVisual } from './SceneVisual';
 
-const MiniCNNVisual = () => (
+const load = () => import('../../three/cnnLayers').then((m) => m.createCnnLayers);
+
+const FlatMiniCNN = () => (
     <div className="w-full h-48 bg-black/50 relative overflow-hidden flex items-center justify-center">
         {/* Style tags removed */}
         <div className="flex items-center gap-3">
@@ -22,5 +25,7 @@ const MiniCNNVisual = () => (
         <div className="absolute bottom-2 left-1/2 -translate-x-1/2 text-[10px] text-gray-500 tracking-widest font-mono">LeNet-5 INFERENCE</div>
     </div>
 );
+
+const MiniCNNVisual = ({ onTop }) => <SceneVisual load={load} fallback={<FlatMiniCNN />} onTop={onTop} />;
 
 export default MiniCNNVisual;
