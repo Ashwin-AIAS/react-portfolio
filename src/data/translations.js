@@ -53,7 +53,9 @@ export const translations = {
       title: "Live Edge Inference & Sensor Fusion Telemetry",
       subtitle: "Zero-backend client-side execution: test symmetric Int8 weight quantization and Im2Col memory unrolling, or stress-test a real-time LiDAR + RADAR Kalman tracker.",
       cnnTab: "Edge CNN Quantization & Im2Col",
-      fusionTab: "LiDAR + RADAR Kalman Sensor Fusion"
+      fusionTab: "LiDAR + RADAR Kalman Sensor Fusion",
+      view3D: "3D view",
+      viewTop: "Top view"
     },
     projects: {
       title: "Projects",
@@ -225,7 +227,9 @@ export const translations = {
       title: "Live Edge-Inferenz & Sensorfusion-Telemetrie",
       subtitle: "Clientseitige Echtzeit-Ausführung: Teste symmetrische Int8-Quantisierung und Im2Col-Speicherlayout oder simuliere einen LiDAR + RADAR Kalman-Tracker unter Wetterstress.",
       cnnTab: "Edge CNN Quantisierung & Im2Col",
-      fusionTab: "LiDAR + RADAR Kalman-Sensorfusion"
+      fusionTab: "LiDAR + RADAR Kalman-Sensorfusion",
+      view3D: "3D-Ansicht",
+      viewTop: "Draufsicht"
     },
     projects: {
       title: "Projekte",

@@ -1,5 +1,10 @@
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useInView } from 'framer-motion';
+import { SceneCanvas } from '../../three/SceneCanvas';
+import { ARENA, EGO, METRES_PER_PX, STEP, createKalmanSim } from '../../three/kalmanSim';
+import { usePrefersReducedMotion } from '../../hooks/useMediaQuery';
+import { useSceneStage } from '../../hooks/useSceneStage';
+import '../../three/scene.css';
 
 // ---------------------------------------------------------------------------
 // Module 1: Edge CNN Int8 Quantization & Im2Col Inference Lab
@@ -627,14 +632,142 @@ const CNNQuantizationLab = () => {
 // Module 2: Autonomous Multi-Sensor Kalman Fusion Lab (LiDAR + RADAR)
 // ---------------------------------------------------------------------------
 
-function gaussianRandom() {
-    let u = 0, v = 0;
-    while (u === 0) u = Math.random();
-    while (v === 0) v = Math.random();
-    return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
-}
+const loadArena = () => import('../../three/trackerArena').then((m) => m.createTrackerArena);
 
-const SensorFusionLab = () => {
+/** The bird's-eye view: draws the state of the simulation on a 2D canvas. */
+const drawTopView = (canvas, s) => {
+    const ctx = canvas.getContext('2d');
+    const { width: W, height: H } = canvas;
+    const { lidarActive, radarActive } = s.settings;
+    const style = getComputedStyle(document.documentElement);
+    const bgCol = style.getPropertyValue('--surface-2').trim() || '#0f182a';
+    const ruleCol = style.getPropertyValue('--rule').trim() || '#1b293d';
+    const accentCol = style.getPropertyValue('--accent').trim() || '#00f2fe';
+    const okCol = style.getPropertyValue('--ok').trim() || '#35d6a0';
+    const errCol = style.getPropertyValue('--err').trim() || '#ff6b5e';
+    const textMuted = style.getPropertyValue('--text-muted').trim() || '#8da0b6';
+
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = bgCol;
+    ctx.fillRect(0, 0, W, H);
+
+    // Polar range rings from Ego Vehicle at bottom center
+    const egoX = EGO.x;
+    const egoY = EGO.y;
+    ctx.strokeStyle = ruleCol;
+    ctx.lineWidth = 1;
+    [90, 170, 250, 330].forEach(rad => {
+        ctx.beginPath();
+        ctx.arc(egoX, egoY, rad, Math.PI, 2 * Math.PI);
+        ctx.stroke();
+    });
+
+    // Cartesian grid lines
+    for (let gx = 40; gx < W; gx += 60) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, H);
+        ctx.stroke();
+    }
+    for (let gy = 40; gy < H; gy += 60) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(W, gy);
+        ctx.stroke();
+    }
+
+    // Draw Ground Truth Path (Dashed Muted Line)
+    if (s.historyGt.length > 1) {
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = textMuted;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        s.historyGt.forEach((pt, idx) => {
+            if (idx === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    // Draw Raw RADAR Hits (Amber/Coral Diamonds + Doppler Vectors)
+    if (radarActive) {
+        s.radarMeas.forEach((m, i) => {
+            const fade = (i + 1) / s.radarMeas.length;
+            ctx.save();
+            ctx.globalAlpha = fade * 0.65;
+            ctx.strokeStyle = errCol;
+            ctx.fillStyle = errCol;
+            ctx.translate(m.x, m.y);
+            ctx.rotate(Math.PI / 4);
+            ctx.fillRect(-3, -3, 6, 6);
+            ctx.restore();
+        });
+    }
+
+    // Draw Raw LiDAR Point Cloud Hits (Cyan Crosshairs)
+    if (lidarActive) {
+        s.lidarMeas.forEach((m, i) => {
+            const fade = (i + 1) / s.lidarMeas.length;
+            ctx.save();
+            ctx.globalAlpha = fade * 0.75;
+            ctx.fillStyle = accentCol;
+            ctx.beginPath();
+            ctx.arc(m.x, m.y, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        });
+    }
+
+    // Draw Kalman Fused Trajectory (Solid OK/Emerald Line)
+    if (s.historyEst.length > 1) {
+        ctx.save();
+        ctx.strokeStyle = okCol;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        s.historyEst.forEach((pt, idx) => {
+            if (idx === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    // Draw Ground Truth Vehicle Bounding Box
+    ctx.save();
+    ctx.strokeStyle = textMuted;
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(s.target.x - 12, s.target.y - 8, 24, 16);
+    ctx.restore();
+
+    // Draw Kalman State Estimate + 2-Sigma Covariance Uncertainty Ellipse
+    ctx.save();
+    ctx.fillStyle = okCol;
+    ctx.strokeStyle = okCol;
+    ctx.globalAlpha = 0.16;
+    ctx.beginPath();
+    ctx.arc(s.est.x, s.est.y, s.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 0.85;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Velocity Vector Arrow from Kalman Estimate
+    ctx.beginPath();
+    ctx.moveTo(s.est.x, s.est.y);
+    ctx.lineTo(s.est.x + s.est.vx * 0.22, s.est.y + s.est.vy * 0.22);
+    ctx.stroke();
+
+    // Center Fused Target Node
+    ctx.beginPath();
+    ctx.arc(s.est.x, s.est.y, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+};
+
+const SensorFusionLab = ({ t }) => {
+    const boxRef = useRef(null);
     const canvasRef = useRef(null);
     const [lidarActive, setLidarActive] = useState(true);
     const [radarActive, setRadarActive] = useState(true);
@@ -649,283 +782,46 @@ const SensorFusionLab = () => {
         gainK: 0.42,
     });
 
-    // Mutable simulation state kept in a ref so the 60fps loop never re-mounts
-    const simRef = useRef({
-        t: 0,
-        target: { x: 240, y: 150, vx: 0, vy: 0 },
-        pointer: { x: 240, y: 150, active: false },
-        // Kalman state: [x, y, vx, vy]
-        est: { x: 240, y: 150, vx: 0, vy: 0 },
-        cov: 18.0, // scalar trace approximation for visual covariance ellipse
-        historyGt: [],
-        historyEst: [],
-        lidarMeas: [],
-        radarMeas: [],
-        frameCount: 0,
-    });
+    // The simulation lives outside React, so the loop never re-mounts it.
+    const [sim] = useState(createKalmanSim);
+    const settingsRef = useRef(null);
+    settingsRef.current = { lidarActive, radarActive, weatherNoise, autoTrajectory };
 
-    const resetTrack = useCallback(() => {
-        const s = simRef.current;
-        s.historyGt = [];
-        s.historyEst = [];
-        s.lidarMeas = [];
-        s.radarMeas = [];
-        s.cov = 25.0;
-    }, []);
+    const reduced = usePrefersReducedMotion();
+    const [is3D, setIs3D] = useState(!reduced);
+    const [can3D, setCan3D] = useState(true);
+    const onStage = useInView(boxRef, { amount: 0.6 });
+    useSceneStage(is3D && onStage);
+
+    const resetTrack = useCallback(() => sim.reset(), [sim]);
 
     useEffect(() => {
-        const canvas = canvasRef.current;
-        if (!canvas) return undefined;
-        const ctx = canvas.getContext('2d');
-        const STEP = 1 / 30;
         let rafId = 0;
         let last = 0;
         let owed = 0; // time that has passed but is not simulated yet
 
-        const stepSimulation = () => {
-            const s = simRef.current;
-            const W = canvas.width;
-            const H = canvas.height;
-            const dt = STEP;
-            s.t += dt;
-            s.frameCount += 1;
-
-            // 1. Update Ground Truth Target Position (Figure-8 autonomous highway lane change or manual pointer)
-            const prevX = s.target.x;
-            const prevY = s.target.y;
-
-            if (!autoTrajectory && s.pointer.active) {
-                s.target.x += (s.pointer.x - s.target.x) * 0.18;
-                s.target.y += (s.pointer.y - s.target.y) * 0.18;
-            } else {
-                const cx = W * 0.5;
-                const cy = H * 0.5;
-                const rx = W * 0.34;
-                const ry = H * 0.28;
-                s.target.x = cx + rx * Math.sin(s.t * 0.9);
-                s.target.y = cy + ry * Math.sin(s.t * 1.8);
-            }
-
-            s.target.vx = (s.target.x - prevX) / dt;
-            s.target.vy = (s.target.y - prevY) / dt;
-
-            // 2. Kalman Filter Predict Step: x_k|k-1 = F * x_k-1
-            s.est.x += s.est.vx * dt;
-            s.est.y += s.est.vy * dt;
-            const processNoiseQ = 1.6;
-            s.cov = Math.min(85, s.cov + processNoiseQ);
-
-            // 3. Generate Noisy Sensor Measurements
-            // LiDAR degrades more in fog/rain (weatherNoise); RADAR is weather-resilient but has higher angular noise
-            const lidarSigma = 9.5 * weatherNoise;
-            const radarSigma = 17.0 * (1 + (weatherNoise - 1) * 0.25);
-
-            let lidarErrNow = null;
-            let radarErrNow = null;
-            let kalmanGainDisplay = 0;
-
-            if (lidarActive) {
-                const zLx = s.target.x + gaussianRandom() * lidarSigma;
-                const zLy = s.target.y + gaussianRandom() * lidarSigma;
-                lidarErrNow = Math.hypot(zLx - s.target.x, zLy - s.target.y);
-                s.lidarMeas.push({ x: zLx, y: zLy, alpha: 1.0 });
-                if (s.lidarMeas.length > 18) s.lidarMeas.shift();
-
-                // Kalman Measurement Update for LiDAR (Position [x, y])
-                const R_lidar = lidarSigma * lidarSigma * 0.18;
-                const K = s.cov / (s.cov + R_lidar);
-                kalmanGainDisplay = K;
-                const innovX = zLx - s.est.x;
-                const innovY = zLy - s.est.y;
-                s.est.x += K * innovX;
-                s.est.y += K * innovY;
-                s.est.vx += (K * 0.55 * innovX) / dt;
-                s.est.vy += (K * 0.55 * innovY) / dt;
-                s.cov = (1 - K) * s.cov;
-            }
-
-            if (radarActive) {
-                const zRx = s.target.x + gaussianRandom() * radarSigma;
-                const zRy = s.target.y + gaussianRandom() * radarSigma;
-                // RADAR directly measures radial velocity via Doppler shift
-                const zRvx = s.target.vx + gaussianRandom() * 14.0;
-                const zRvy = s.target.vy + gaussianRandom() * 14.0;
-
-                radarErrNow = Math.hypot(zRx - s.target.x, zRy - s.target.y);
-                s.radarMeas.push({ x: zRx, y: zRy, vx: zRvx, vy: zRvy, alpha: 1.0 });
-                if (s.radarMeas.length > 14) s.radarMeas.shift();
-
-                // Kalman Measurement Update for RADAR (Position + Doppler Velocity)
-                const R_radar = radarSigma * radarSigma * 0.22;
-                const K_pos = s.cov / (s.cov + R_radar);
-                const K_vel = 0.38;
-                kalmanGainDisplay = Math.max(kalmanGainDisplay, K_pos);
-                s.est.x += K_pos * (zRx - s.est.x);
-                s.est.y += K_pos * (zRy - s.est.y);
-                s.est.vx += K_vel * (zRvx - s.est.vx);
-                s.est.vy += K_vel * (zRvy - s.est.vy);
-                s.cov = (1 - K_pos * 0.8) * s.cov;
-            }
-
-            // Record Trajectory Trails
-            s.historyGt.push({ x: s.target.x, y: s.target.y });
-            s.historyEst.push({ x: s.est.x, y: s.est.y });
-            if (s.historyGt.length > 75) s.historyGt.shift();
-            if (s.historyEst.length > 75) s.historyEst.shift();
-
-            // 4. Render Tactical Autonomous Perception HUD
-            const style = getComputedStyle(document.documentElement);
-            const bgCol = style.getPropertyValue('--surface-2').trim() || '#0f182a';
-            const ruleCol = style.getPropertyValue('--rule').trim() || '#1b293d';
-            const accentCol = style.getPropertyValue('--accent').trim() || '#00f2fe';
-            const okCol = style.getPropertyValue('--ok').trim() || '#35d6a0';
-            const errCol = style.getPropertyValue('--err').trim() || '#ff6b5e';
-            const textMuted = style.getPropertyValue('--text-muted').trim() || '#8da0b6';
-
-            ctx.clearRect(0, 0, W, H);
-            ctx.fillStyle = bgCol;
-            ctx.fillRect(0, 0, W, H);
-
-            // Polar range rings from Ego Vehicle at bottom center
-            const egoX = W * 0.5;
-            const egoY = H - 18;
-            ctx.strokeStyle = ruleCol;
-            ctx.lineWidth = 1;
-            [90, 170, 250, 330].forEach(rad => {
-                ctx.beginPath();
-                ctx.arc(egoX, egoY, rad, Math.PI, 2 * Math.PI);
-                ctx.stroke();
-            });
-
-            // Cartesian grid lines
-            for (let gx = 40; gx < W; gx += 60) {
-                ctx.beginPath();
-                ctx.moveTo(gx, 0);
-                ctx.lineTo(gx, H);
-                ctx.stroke();
-            }
-            for (let gy = 40; gy < H; gy += 60) {
-                ctx.beginPath();
-                ctx.moveTo(0, gy);
-                ctx.lineTo(W, gy);
-                ctx.stroke();
-            }
-
-            // Draw Ground Truth Path (Dashed Muted Line)
-            if (s.historyGt.length > 1) {
-                ctx.save();
-                ctx.setLineDash([4, 4]);
-                ctx.strokeStyle = textMuted;
-                ctx.lineWidth = 1.5;
-                ctx.beginPath();
-                s.historyGt.forEach((pt, idx) => {
-                    if (idx === 0) ctx.moveTo(pt.x, pt.y);
-                    else ctx.lineTo(pt.x, pt.y);
-                });
-                ctx.stroke();
-                ctx.restore();
-            }
-
-            // Draw Raw RADAR Hits (Amber/Coral Diamonds + Doppler Vectors)
-            if (radarActive) {
-                s.radarMeas.forEach((m, i) => {
-                    const fade = (i + 1) / s.radarMeas.length;
-                    ctx.save();
-                    ctx.globalAlpha = fade * 0.65;
-                    ctx.strokeStyle = errCol;
-                    ctx.fillStyle = errCol;
-                    ctx.translate(m.x, m.y);
-                    ctx.rotate(Math.PI / 4);
-                    ctx.fillRect(-3, -3, 6, 6);
-                    ctx.restore();
-                });
-            }
-
-            // Draw Raw LiDAR Point Cloud Hits (Cyan Crosshairs)
-            if (lidarActive) {
-                s.lidarMeas.forEach((m, i) => {
-                    const fade = (i + 1) / s.lidarMeas.length;
-                    ctx.save();
-                    ctx.globalAlpha = fade * 0.75;
-                    ctx.fillStyle = accentCol;
-                    ctx.beginPath();
-                    ctx.arc(m.x, m.y, 2.5, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.restore();
-                });
-            }
-
-            // Draw Kalman Fused Trajectory (Solid OK/Emerald Line)
-            if (s.historyEst.length > 1) {
-                ctx.save();
-                ctx.strokeStyle = okCol;
-                ctx.lineWidth = 2.5;
-                ctx.beginPath();
-                s.historyEst.forEach((pt, idx) => {
-                    if (idx === 0) ctx.moveTo(pt.x, pt.y);
-                    else ctx.lineTo(pt.x, pt.y);
-                });
-                ctx.stroke();
-                ctx.restore();
-            }
-
-            // Draw Ground Truth Vehicle Bounding Box
-            ctx.save();
-            ctx.strokeStyle = textMuted;
-            ctx.lineWidth = 1.2;
-            ctx.strokeRect(s.target.x - 12, s.target.y - 8, 24, 16);
-            ctx.restore();
-
-            // Draw Kalman State Estimate + 2-Sigma Covariance Uncertainty Ellipse
-            const covRadius = Math.max(6, Math.sqrt(s.cov) * 3.2);
-            ctx.save();
-            ctx.fillStyle = okCol;
-            ctx.strokeStyle = okCol;
-            ctx.globalAlpha = 0.16;
-            ctx.beginPath();
-            ctx.arc(s.est.x, s.est.y, covRadius, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.globalAlpha = 0.85;
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-
-            // Velocity Vector Arrow from Kalman Estimate
-            ctx.beginPath();
-            ctx.moveTo(s.est.x, s.est.y);
-            ctx.lineTo(s.est.x + s.est.vx * 0.22, s.est.y + s.est.vy * 0.22);
-            ctx.stroke();
-
-            // Center Fused Target Node
-            ctx.beginPath();
-            ctx.arc(s.est.x, s.est.y, 4.5, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-
-            // Update React Telemetry Readout every 6 frames (~5Hz)
-            if (s.frameCount % 6 === 0) {
-                const kErr = Math.hypot(s.est.x - s.target.x, s.est.y - s.target.y);
-                const speedMps = Math.hypot(s.est.vx, s.est.vy) * 0.12;
-                setTelemetry({
-                    rawLidarErr: lidarErrNow !== null ? lidarErrNow * 0.04 : null,
-                    rawRadarErr: radarErrNow !== null ? radarErrNow * 0.04 : null,
-                    kalmanErr: kErr * 0.04,
-                    velocity: speedMps,
-                    uncertaintyRadius: covRadius * 0.04,
-                    gainK: kalmanGainDisplay,
-                });
-            }
-
-        };
+        const readOut = (s) => setTelemetry({
+            rawLidarErr: s.lidarErr !== null ? s.lidarErr * METRES_PER_PX : null,
+            rawRadarErr: s.radarErr !== null ? s.radarErr * METRES_PER_PX : null,
+            kalmanErr: Math.hypot(s.est.x - s.target.x, s.est.y - s.target.y) * METRES_PER_PX,
+            velocity: Math.hypot(s.est.vx, s.est.vy) * 0.12,
+            uncertaintyRadius: s.radius * METRES_PER_PX,
+            gainK: s.gain,
+        });
 
         // 30 steps per second on every screen, however often it refreshes.
         const frame = (now) => {
             rafId = requestAnimationFrame(frame);
             owed += Math.min(Math.max((now - last) / 1000, 0), 0.1);
             last = now;
+            if (owed < STEP) return;
             while (owed >= STEP) {
                 owed -= STEP;
-                stepSimulation();
+                sim.step(settingsRef.current);
+                // Update React Telemetry Readout every 6 steps (5 Hz)
+                if (sim.state.frameCount % 6 === 0) readOut(sim.state);
             }
+            if (canvasRef.current) drawTopView(canvasRef.current, sim.state);
         };
         // Nothing runs while the lab is off screen.
         const io = new IntersectionObserver((entries) => {
@@ -938,24 +834,18 @@ const SensorFusionLab = () => {
                 rafId = 0;
             }
         });
-        io.observe(canvas);
+        io.observe(boxRef.current);
         return () => {
             io.disconnect();
             cancelAnimationFrame(rafId);
         };
-    }, [lidarActive, radarActive, weatherNoise, autoTrajectory]);
+    }, [sim]);
 
+    // Both views hand in arena pixels. Only manual mode listens.
+    const aim = (x, y) => { if (!settingsRef.current.autoTrajectory) sim.aim(x, y); };
     const handlePointerMove = (e) => {
-        if (autoTrajectory) return;
-        const rect = canvasRef.current?.getBoundingClientRect();
-        if (!rect) return;
-        const scaleX = canvasRef.current.width / rect.width;
-        const scaleY = canvasRef.current.height / rect.height;
-        simRef.current.pointer = {
-            x: (e.clientX - rect.left) * scaleX,
-            y: (e.clientY - rect.top) * scaleY,
-            active: true,
-        };
+        const rect = e.currentTarget.getBoundingClientRect();
+        aim(((e.clientX - rect.left) / rect.width) * ARENA.width, ((e.clientY - rect.top) / rect.height) * ARENA.height);
     };
 
     return (
@@ -972,7 +862,24 @@ const SensorFusionLab = () => {
                                     : 'Move cursor inside arena to steer target vehicle'}
                             </span>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                            {can3D && (
+                                <div className="flex rounded border border-rule overflow-hidden" role="group">
+                                    {[[true, t.sandbox.view3D], [false, t.sandbox.viewTop]].map(([value, label]) => (
+                                        <button
+                                            key={label}
+                                            type="button"
+                                            aria-pressed={is3D === value}
+                                            onClick={() => setIs3D(value)}
+                                            className={`px-2.5 py-1 text-xs font-mono transition-colors ${
+                                                is3D === value ? 'text-accent bg-accent/10' : 'text-ink-muted hover:text-ink'
+                                            }`}
+                                        >
+                                            {label}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
                             <button
                                 type="button"
                                 onClick={() => setAutoTrajectory(!autoTrajectory)}
@@ -994,19 +901,25 @@ const SensorFusionLab = () => {
                         </div>
                     </div>
 
-                    <div className="relative w-full overflow-hidden rounded border border-rule bg-surface-2">
-                        <canvas
-                            ref={canvasRef}
-                            width={560}
-                            height={320}
-                            onMouseMove={handlePointerMove}
-                            onMouseEnter={() => {
-                                if (!autoTrajectory) simRef.current.pointer.active = true;
-                            }}
-                            className={`w-full h-auto block ${
-                                autoTrajectory ? 'cursor-default' : 'cursor-crosshair'
-                            }`}
-                        />
+                    <div ref={boxRef} className="relative w-full overflow-hidden rounded border border-rule bg-surface-2">
+                        {is3D ? (
+                            <SceneCanvas
+                                className={`w-full aspect-[7/4] ${autoTrajectory ? 'cursor-default' : 'cursor-crosshair'}`}
+                                load={loadArena}
+                                options={{ sim, still: reduced, onAim: aim }}
+                                onFail={() => { setCan3D(false); setIs3D(false); }}
+                            />
+                        ) : (
+                            <canvas
+                                ref={canvasRef}
+                                width={ARENA.width}
+                                height={ARENA.height}
+                                onMouseMove={handlePointerMove}
+                                className={`w-full h-auto block ${
+                                    autoTrajectory ? 'cursor-default' : 'cursor-crosshair'
+                                }`}
+                            />
+                        )}
 
                         {/* Legend Overlay */}
                         <div className="flex flex-wrap items-center gap-4 px-3 py-2 bg-surface-1/90 border-t border-rule text-[11px] font-mono">
