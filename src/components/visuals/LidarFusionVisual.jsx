@@ -1,6 +1,9 @@
 import React from 'react';
+import { SceneVisual } from './SceneVisual';
 
-const LidarFusionVisual = () => (
+const load = () => import('../../three/fusionScan').then((m) => m.createFusionScan);
+
+const FlatLidarFusion = () => (
     <div className="w-full h-48 bg-black/50 relative overflow-hidden flex items-center justify-center">
         {/* Style tags removed */}
         <div className="absolute top-1/2 left-4 w-0 h-0 border-t-[40px] border-t-transparent border-b-[40px] border-b-transparent border-l-[60px] border-l-cyan-500/10 -translate-y-1/2"></div>
@@ -18,5 +21,7 @@ const LidarFusionVisual = () => (
         })}
     </div>
 );
+
+const LidarFusionVisual = ({ onTop }) => <SceneVisual load={load} fallback={<FlatLidarFusion />} onTop={onTop} />;
 
 export default LidarFusionVisual;

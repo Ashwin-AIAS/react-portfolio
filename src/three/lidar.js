@@ -5,7 +5,7 @@
  */
 export const CLASS = { ground: 0, building: 1, tree: 2, car: 3, person: 4 };
 
-const SENSOR = [0, 1.75, 4.2];
+export const SENSOR = [0, 1.75, 4.2];
 
 /** Slab test. `yaw` turns the box around its own centre. */
 const hitBox = (o, d, [cx, cy, cz, sx, sy, sz, yaw = 0]) => {
