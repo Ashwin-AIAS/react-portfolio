@@ -1082,10 +1082,6 @@ export const AIAssistantSection = ({ t }) => {
                             {/* Telemetry Matrix */}
                             <dl className="mt-3 pt-3 border-t border-rule space-y-2">
                                 <div className="readout-row text-xs">
-                                    <dt className="text-ink-dim">Active Core</dt>
-                                    <dd className="font-mono text-ink font-semibold truncate max-w-[170px]">{activePersonaConfig.coreDisplay}</dd>
-                                </div>
-                                <div className="readout-row text-xs">
                                     <dt className="text-ink-dim">Model Engine</dt>
                                     <dd className="font-mono text-ink font-semibold">{activeModel} ({activePersonaConfig.modelTag})</dd>
                                 </div>
@@ -1142,7 +1138,7 @@ export const AIAssistantSection = ({ t }) => {
                 </AnimateOnScroll>
 
                 <AnimateOnScroll delay={120} className="md:col-span-3">
-                    <Card className="h-[630px] md:h-[760px] lg:h-[700px] flex flex-col relative overflow-hidden border border-rule hover:border-accent/40 transition-colors">
+                    <Card className="h-[630px] md:h-[780px] flex flex-col relative overflow-hidden border border-rule hover:border-accent/40 transition-colors">
                         {/* Terminal Header Bar */}
                         <div className="flex flex-wrap items-center justify-between px-5 py-3 border-b border-rule bg-surface-2/40 backdrop-blur-sm gap-2">
                             <div className="flex items-center gap-2.5 min-w-0">

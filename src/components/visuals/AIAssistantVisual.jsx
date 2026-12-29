@@ -29,6 +29,10 @@ const AIAssistantVisual = ({ isGenerating, persona = 'ashwin' }) => {
     // Two of the same head next to each other make no sense: the guide steps aside.
     const inView = useInView(containerRef, { amount: 0.6 });
     useSceneStage(inView && !failed);
+    // The first agent builds up once the visitor can see it.
+    const seen = useInView(containerRef, { amount: 0.4, once: true });
+    latest.current.seen = seen;
+    useEffect(() => { if (seen) sceneRef.current?.enter(); }, [seen]);
 
     useEffect(() => { sceneRef.current?.setAgent(persona); }, [persona]);
     useEffect(() => { sceneRef.current?.setActive(isGenerating); }, [isGenerating]);
@@ -65,8 +69,8 @@ const AIAssistantVisual = ({ isGenerating, persona = 'ashwin' }) => {
             onPointerMove={handlePointerMove}
             onPointerLeave={handlePointerLeave}
             onClick={handlePulseClick}
-            title="Move the cursor and the agent looks at you"
-            className="w-full flex-1 min-h-[17rem] rounded-2xl relative overflow-hidden bg-surface-2/60 border border-rule hover:border-accent/50 backdrop-blur-md flex flex-col items-center justify-between p-3 select-none transition-colors duration-500 cursor-crosshair group"
+            title="Move the cursor and the agent looks at you. Click for a surprise."
+            className="w-full flex-1 min-h-[21rem] rounded-2xl relative overflow-hidden bg-surface-2/60 border border-rule hover:border-accent/50 backdrop-blur-md flex flex-col items-center justify-between p-3 select-none transition-colors duration-500 cursor-crosshair group"
         >
             {/* Subtle Cyber Grid lines */}
             <div
@@ -96,6 +100,7 @@ const AIAssistantVisual = ({ isGenerating, persona = 'ashwin' }) => {
                     sceneRef.current = scene;
                     scene?.setAgent(latest.current.persona);
                     scene?.setActive(latest.current.isGenerating);
+                    if (latest.current.seen) scene?.enter();
                 }}
                 onFail={() => setFailed(true)}
                 fallback={(
@@ -104,6 +109,9 @@ const AIAssistantVisual = ({ isGenerating, persona = 'ashwin' }) => {
                     </Suspense>
                 )}
             />
+
+            {/* Keeps the status line readable on the chest of the figure */}
+            <div className="absolute inset-x-0 bottom-0 h-11 pointer-events-none bg-gradient-to-t from-surface-1 to-transparent" />
 
             {/* Bottom Status & Telemetry Footer */}
             <div className="relative z-10 w-full flex items-center justify-between text-[9px] font-mono text-ink-dim/70 leading-none pointer-events-none mt-auto max-lg:justify-center">

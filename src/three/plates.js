@@ -83,23 +83,42 @@ export const createHead = (outline, [cx, cy], depth) => {
 
 /** Halves the longest edge until every edge is short enough to bend. Shared
  *  edges are always cut in the same place, so no cracks open. */
-const cut = (source) => {
+const cut = (source, finest, keel) => {
     const out = [];
+    const edge = []; // 1 on the bevels and sides, where the paint wears off
+    let rim = 0;
     const split = (a, b, c) => {
         const ab = Math.hypot(a[0] - b[0], a[1] - b[1]);
         const bc = Math.hypot(b[0] - c[0], b[1] - c[1]);
         const ca = Math.hypot(c[0] - a[0], c[1] - a[1]);
         const longest = Math.max(ab, bc, ca);
-        if (longest <= MAX_EDGE) { out.push(...a, ...b, ...c); return; }
+        if (longest <= finest) { out.push(...a, ...b, ...c); edge.push(rim, rim, rim); return; }
         const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2];
         if (longest === ab) { const m = mid(a, b); split(a, m, c); split(m, b, c); }
         else if (longest === bc) { const m = mid(b, c); split(a, b, m); split(a, m, c); }
         else { const m = mid(c, a); split(a, b, m); split(m, b, c); }
     };
+    /** Cuts along x = keel first, so that a ridge is one straight line. */
+    const halve = (tri) => {
+        const side = tri.map(([x]) => (Math.abs(x - keel) < 1e-4 ? 0 : Math.sign(x - keel)));
+        const alone = side.findIndex((s, i) => s && side[(i + 1) % 3] !== s && side[(i + 2) % 3] !== s);
+        if (!(side.includes(1) && side.includes(-1))) { split(...tri); return; }
+        const [a, b, c] = [tri[alone], tri[(alone + 1) % 3], tri[(alone + 2) % 3]];
+        const meet = (p, q) => { const t = (keel - p[0]) / (q[0] - p[0]); return p.map((v, i) => v + (q[i] - v) * t); };
+        const [m, n] = [meet(a, b), meet(a, c)];
+        split(a, m, n);
+        split(m, b, c);
+        split(m, c, n);
+    };
     const p = source.attributes.position;
     const at = (i) => [p.getX(i), p.getY(i), p.getZ(i)];
-    for (let i = 0; i < p.count; i += 3) split(at(i), at(i + 1), at(i + 2));
-    return out;
+    for (let i = 0; i < p.count; i += 3) {
+        const [a, b, c] = [at(i), at(i + 1), at(i + 2)];
+        rim = Math.max(a[2], b[2], c[2]) - Math.min(a[2], b[2], c[2]) > 1e-4 ? 1 : 0;
+        if (keel === undefined) split(a, b, c);
+        else halve([a, b, c]);
+    }
+    return { position: out, edge };
 };
 
 /**
@@ -114,8 +133,9 @@ const cut = (source) => {
  * @param {number} [o.span] half width of that keel
  * @param {number} [o.flat] a fixed depth instead of the dome
  * @param {number[][]} [o.hole]
+ * @param {number} [o.finest] longest edge, shorter for parts with a tight curve
  */
-export const plate = (head, points, { lift = 0.5, t = 2, bevel = 0.7, grow = 0, ridge = 0, span = 18, flat, hole } = {}) => {
+export const plate = (head, points, { lift = 0.5, t = 2, bevel = 0.7, grow = 0, ridge = 0, span = 18, flat, hole, finest = MAX_EDGE } = {}) => {
     const shape = new Shape();
     const trace = (path, list) => list.forEach(([x, y], i) => (i ? path.lineTo(x, -y) : path.moveTo(x, -y)));
     trace(shape, points);
@@ -125,9 +145,9 @@ export const plate = (head, points, { lift = 0.5, t = 2, bevel = 0.7, grow = 0, 
         bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelOffset: grow - bevel, bevelSegments: 2,
     });
     if (raw.index) raw = raw.toNonIndexed();
-    const position = cut(raw);
-    raw.dispose();
     const cx = head.centre[0];
+    const { position, edge } = cut(raw, finest, ridge ? cx : undefined);
+    raw.dispose();
     for (let i = 0; i < position.length; i += 3) {
         const [x, y] = [position[i], -position[i + 1]];
         const base = flat ?? head.surface(x, y);
@@ -135,14 +155,15 @@ export const plate = (head, points, { lift = 0.5, t = 2, bevel = 0.7, grow = 0, 
     }
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(new Float32Array(position), 3));
+    geometry.setAttribute('aEdge', new BufferAttribute(new Float32Array(edge), 1));
     return toCreasedNormals(geometry, CREASE);
 };
 
+const KEEP = ['position', 'normal', 'aEdge', 'aMid', 'aFly'];
 export const merge = (geometries) => {
     const list = geometries.map((g) => {
-        const n = g.index ? g.toNonIndexed() : g;
-        for (const key of Object.keys(n.attributes)) if (key !== 'position' && key !== 'normal') n.deleteAttribute(key);
-        return n;
+        for (const key of Object.keys(g.attributes)) if (!KEEP.includes(key)) g.deleteAttribute(key);
+        return g;
     });
     const out = mergeGeometries(list);
     geometries.forEach((g) => g.dispose());
