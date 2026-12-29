@@ -1024,6 +1024,27 @@ export const AIAssistantSection = ({ t }) => {
                             {/* Holographic Quantum Core Visualizer */}
                             <AIAssistantVisual isGenerating={isGenerating || geminiLive.isSpeaking || geminiLive.isUserSpeaking || isListening} persona={persona} />
 
+                            {/* On a phone the switcher in the chat is a screen further down, out of sight of the figure */}
+                            <div className="md:hidden mt-3 grid grid-cols-7 gap-1" role="group" aria-label="Switch AI agent">
+                                {PERSONA_IDS.map((pId) => {
+                                    const p = PERSONA_AGENT_CONFIGS[pId] || PERSONA_AGENT_CONFIGS.ashwin;
+                                    const isActive = persona === pId;
+                                    return (
+                                        <button
+                                            key={pId}
+                                            type="button"
+                                            onClick={() => handlePersonaSwitch(pId)}
+                                            aria-label={p.name}
+                                            aria-pressed={isActive}
+                                            className={`h-11 rounded-lg border text-lg flex items-center justify-center transition-colors cursor-pointer ${isActive ? '' : 'border-rule bg-surface-2/60'}`}
+                                            style={isActive ? { borderColor: p.accentColor, backgroundColor: `${p.accentColor}22` } : undefined}
+                                        >
+                                            <span aria-hidden="true">{p.icon}</span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
                             {/* Persona Quick Identity Banner */}
                             <div
                                 className="mt-3 p-2.5 rounded-xl border transition-all duration-300"
@@ -1121,7 +1142,7 @@ export const AIAssistantSection = ({ t }) => {
                 </AnimateOnScroll>
 
                 <AnimateOnScroll delay={120} className="md:col-span-3">
-                    <Card className="h-[630px] flex flex-col relative overflow-hidden border border-rule hover:border-accent/40 transition-colors">
+                    <Card className="h-[630px] md:h-[760px] lg:h-[700px] flex flex-col relative overflow-hidden border border-rule hover:border-accent/40 transition-colors">
                         {/* Terminal Header Bar */}
                         <div className="flex flex-wrap items-center justify-between px-5 py-3 border-b border-rule bg-surface-2/40 backdrop-blur-sm gap-2">
                             <div className="flex items-center gap-2.5 min-w-0">

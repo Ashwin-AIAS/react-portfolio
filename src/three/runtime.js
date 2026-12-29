@@ -3,7 +3,9 @@
  *
  * One small contract: a scene factory gets a renderer, a canvas and options,
  * and returns { render(dt), resize(w, h), theme(colors), dispose() } and,
- * optionally, awake(): false while nothing moves, so no frame is drawn then.
+ * optionally, awake(): false while nothing moves, so no frame is drawn then,
+ * and warm(): a promise the first frame waits for, for scenes whose shaders
+ * would otherwise freeze the page while they compile.
  * This file owns everything the scenes have in common: the renderer, pixel
  * ratio, size, the frame loop, pausing and cleanup.
  */
@@ -59,6 +61,8 @@ export const mountScene = (canvas, createScene, options = {}) => {
     const coarse = window.matchMedia('(pointer: coarse)').matches;
     const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
     renderer.outputColorSpace = SRGBColorSpace;
+    // Reading the compile log makes the page wait for the GPU driver.
+    renderer.debug.checkShaderErrors = import.meta.env.DEV;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2));
 
     const scene = createScene({ renderer, canvas, coarse, ...options });
@@ -66,13 +70,16 @@ export const mountScene = (canvas, createScene, options = {}) => {
     let last = 0;
     let visible = false;
     let paused = false;
+    let gone = false;
+    let held = Boolean(scene.warm);
+    const draw = (dt) => { if (!held) scene.render(dt); };
 
     const frame = (now) => {
         raf = requestAnimationFrame(frame);
         // A frame can carry a time stamp from just before the loop started.
         const dt = Math.min(Math.max((now - last) / 1000, 0), 0.05);
         last = now;
-        if (scene.awake?.() !== false) scene.render(dt);
+        if (scene.awake?.() !== false) draw(dt);
     };
     const sync = () => {
         const run = visible && !paused && !document.hidden;
@@ -93,11 +100,11 @@ export const mountScene = (canvas, createScene, options = {}) => {
         if (!w || !h) return;
         renderer.setSize(w, h, false);
         scene.resize(w, h);
-        scene.render(0);
+        draw(0);
     };
     const paint = () => {
         scene.theme(readTheme());
-        scene.render(0);
+        draw(0);
     };
 
     const ro = new ResizeObserver(size);
@@ -110,12 +117,18 @@ export const mountScene = (canvas, createScene, options = {}) => {
     document.addEventListener('visibilitychange', sync);
     paint();
     size();
+    const start = () => { held = false; if (!gone) draw(0); };
+    const ready = scene.warm ? scene.warm().then(start, start) : null;
 
     return {
         scene,
+        /** Null when the first frame is already drawn. */
+        ready,
         /** For scenes that something else covers, which no observer can see. */
         setPaused(v) { paused = v; sync(); },
         dispose() {
+            gone = true;
+            held = true;
             cancelAnimationFrame(raf);
             ro.disconnect();
             io.disconnect();

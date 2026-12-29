@@ -39,6 +39,8 @@ export const SceneCanvas = ({ load, options, onReady, onFail, fallback = null, p
                 mountedRef.current = mounted;
                 mounted.setPaused(latest.current.paused);
                 latest.current.onReady?.(mounted.scene);
+                if (mounted.ready) await mounted.ready;
+                if (gone) return;
                 setState('ready');
             } catch {
                 if (gone) return;
