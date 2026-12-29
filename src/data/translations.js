@@ -25,6 +25,16 @@ export const translations = {
       // appear in `statement`, in this order.
       statementAccents: ["see", "read", "act"],
       statementSub: "Computer vision, RAG systems and LLM agents, from self-driving cars to generative AI.",
+      statementTopics: ["Computer vision", "RAG & language models", "Agents & driving"],
+      statementNames: { car: "Car", person: "Person" },
+      // Pages the cloud turns into; the scene lights up the words in [brackets].
+      // At most 24 characters a line, 8 lines.
+      statementPages: [
+        { name: "retrieval.md", lines: ["Documents are split,", "[embedded] and stored.", "A question finds the", "[closest passages].", "A [reranker] keeps the", "best ones, and the", "answer [cites] them."] },
+        { name: "agent.md", lines: ["The [LLM agent] reads", "the task and makes a", "[plan]. It calls [tools],", "checks every result", "and only then [acts]."] },
+        { name: "vision.md", lines: ["The [camera] finds the", "car. The [LiDAR] knows", "how far away it is.", "[Sensor fusion] agrees", "on one box."] },
+        { name: "job_description.md", lines: ["We are looking for an", "[AI engineer] who can", "train [vision models]", "and bring [LLM] apps", "into [production]."] },
+      ],
       availableFor: "Available for",
       availableRoles: "AI Engineer, Generative AI & Computer Vision",
       availableWhere: "roles · Ingolstadt / Remote",
@@ -202,6 +212,14 @@ export const translations = {
       statement: "Ich bringe Maschinen das Sehen, Lesen und Handeln bei.",
       statementAccents: ["Sehen", "Lesen", "Handeln"],
       statementSub: "Computer Vision, RAG und LLM-Agenten, vom autonomen Fahren bis GenAI.",
+      statementTopics: ["Computer Vision", "RAG & Sprachmodelle", "Agenten & Fahren"],
+      statementNames: { car: "Auto", person: "Person" },
+      statementPages: [
+        { name: "retrieval.md", lines: ["Dokumente werden als", "[Embeddings] abgelegt.", "Eine Frage findet die", "[passenden Stellen].", "Ein [Reranker] wählt", "die besten aus, die", "Antwort [zitiert] sie."] },
+        { name: "agent.md", lines: ["Der [LLM-Agent] liest", "die Aufgabe, macht", "einen [Plan], nutzt", "[Werkzeuge] und prüft", "alles. Erst dann", "[handelt] er."] },
+        { name: "vision.md", lines: ["Die [Kamera] findet das", "Auto. Das [LiDAR] weiß,", "wie weit es weg ist.", "Die [Sensorfusion]", "macht daraus eine Box."] },
+        { name: "stellenanzeige.md", lines: ["Wir suchen jemanden", "für [AI Engineering]:", "[Vision-Modelle]", "trainieren und [LLMs]", "[produktiv] machen."] },
+      ],
       availableFor: "Verfügbar für",
       availableRoles: "AI Engineering, Generative AI & Computer Vision",
       availableWhere: "· Ingolstadt / Remote",

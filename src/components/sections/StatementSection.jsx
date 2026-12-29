@@ -4,7 +4,7 @@ import { useCanPin, usePrefersReducedMotion } from '../../hooks/useMediaQuery';
 import { SceneCanvas } from '../../three/SceneCanvas';
 import '../../three/scene.css';
 
-const loadStreet = () => import('../../three/streetScan').then((m) => m.createStreetScan);
+const loadStory = () => import('../../three/storyCloud').then((m) => m.createStoryCloud);
 
 // Sits between the street and the copy. Darkest (well, most --bg) under the
 // headline, clear by the edges, so the points read around the words and never
@@ -22,8 +22,10 @@ const SOFT_EDGE = 'linear-gradient(to bottom, transparent 0%, #000 14%, #000 78%
 const STREET = { maskImage: SOFT_EDGE, WebkitMaskImage: SOFT_EDGE };
 
 /** Scroll progress at which "see", "read" and "act" light. They belong to the
- *  boxes, labels and path in BEATS (src/three/streetScan.js). */
-const LIGHTS = [0.5, 0.62, 0.76];
+ *  boxes, pages and path in BEATS (src/three/storyCloud.js). */
+const LIGHTS = [0.24, 0.58, 0.82];
+/** The part of the scroll each word has for itself, for the rail at the bottom. */
+const CHAPTERS = [[0, 0.36], [0.36, 0.7], [0.7, 1]];
 
 const EASE = [0.16, 1, 0.3, 1];
 // The hero's spring: wheel steps read as a camera move, not a slideshow.
@@ -100,14 +102,39 @@ const Headline = ({ t, shown = true, lit = LIGHTS.length, still = false }) => {
     );
 };
 
+/** Three short lines at the lower edge: where the story is, and what each word stands for. */
+const Rail = ({ t, p, lit, shown }) => (
+    <motion.ol
+        className="absolute z-10 inset-x-6 bottom-[4.25rem] md:bottom-5 mx-auto max-w-2xl grid grid-cols-3 gap-3 md:gap-6 [@media(max-height:480px)]:hidden"
+        initial={false}
+        animate={{ opacity: shown ? 1 : 0, y: shown ? 0 : 12 }}
+        transition={{ duration: 0.7, ease: EASE, delay: shown ? 0.5 : 0 }}
+    >
+        {t.hero.statementTopics.map((topic, i) => <RailPart key={topic} word={t.hero.statementAccents[i]} topic={topic} p={p} range={CHAPTERS[i]} on={lit > i} />)}
+    </motion.ol>
+);
+const RailPart = ({ word, topic, p, range, on }) => {
+    const scaleX = useTransform(p, range, [0, 1]);
+    return (
+        <li className="font-mono text-[10px] md:text-[11px] leading-snug">
+            <span className="block h-px bg-rule-strong mb-2 overflow-hidden">
+                <motion.span className="block h-full bg-accent origin-left" style={{ scaleX }} />
+            </span>
+            <span className={`block uppercase tracking-wider transition-colors duration-500 ${on ? 'text-accent' : 'text-ink-dim'}`}>{word}</span>
+            <span className={`hidden md:block transition-colors duration-500 ${on ? 'text-ink' : 'text-ink-dim'}`}>{topic}</span>
+        </li>
+    );
+};
+
 /** While the scene has the stage the floating guide steps aside. */
 const markStageActive = (on) => document.documentElement.toggleAttribute('data-statement-stage', on);
 
 /**
  * A tall runway with a one-viewport stage pinned inside it. Scroll progress p
- * through the runway is the only clock of the street: it is scanned, classified
- * and boxed ("see"), its labels are written ("read") and a path is planned
- * through it ("act"). The beats are in BEATS (src/three/streetScan.js).
+ * through the runway tells the story of one cloud of points: it is a street
+ * that gets scanned and boxed ("see"), then pages whose important words light up
+ * ("read"), then a car that drives off on its planned path ("act"). The beats
+ * are in BEATS (src/three/storyCloud.js).
  *
  * @param {boolean} props.overlap start on top of the hero's pinned stage. Phones
  *   have no pinned hero, so there the words rise as the stage scrolls in.
@@ -119,6 +146,8 @@ const PinnedStatement = ({ t, overlap }) => {
     const [armed, setArmed] = useState(false);
     const [shown, setShown] = useState(false);
     const [lit, setLit] = useState(0);
+    const shownRef = useRef(shown);
+    shownRef.current = shown;
 
     const { scrollY } = useScroll();
     const { scrollYProgress: arrive } = useScroll({ target: runwayRef, offset: ['start end', 'start start'] });
@@ -144,6 +173,7 @@ const PinnedStatement = ({ t, overlap }) => {
         };
     }, []);
     useMotionValueEvent(arrive, 'change', (v) => setShown(v >= (overlap ? 1 : 0.6)));
+    useEffect(() => { sceneRef.current?.show(shown); }, [shown]);
     useMotionValueEvent(p, 'change', (v) => {
         sceneRef.current?.progress(v);
         setLit(LIGHTS.filter((at) => v >= at).length);
@@ -170,18 +200,21 @@ const PinnedStatement = ({ t, overlap }) => {
         <section
             ref={runwayRef}
             className="relative pointer-events-none"
-            style={{ height: overlap ? '290vh' : '210vh', marginTop: overlap ? `-${OVERLAP}vh` : undefined }}
+            style={{ height: overlap ? '380vh' : '300vh', marginTop: overlap ? `-${OVERLAP}vh` : undefined }}
         >
             <div className="sticky top-0 h-screen overflow-hidden flex items-center justify-center px-6">
                 <motion.div className="absolute inset-0" style={{ opacity: streetOpacity }}>
                     <div className="absolute inset-0" style={STREET}>
                         {armed && (
                             <SceneCanvas
+                                key={t.hero.statement}
                                 fill
-                                load={loadStreet}
+                                load={loadStory}
+                                options={{ pages: t.hero.statementPages, names: t.hero.statementNames }}
                                 onReady={(scene) => {
                                     sceneRef.current = scene;
                                     scene?.progress(p.get());
+                                    scene?.show(shownRef.current);
                                 }}
                             />
                         )}
@@ -192,6 +225,9 @@ const PinnedStatement = ({ t, overlap }) => {
                     <div className={LIFT}>
                         <Headline t={t} shown={shown} lit={lit} />
                     </div>
+                </motion.div>
+                <motion.div className="absolute inset-x-0 bottom-0" style={{ opacity: copyOpacity }}>
+                    <Rail t={t} p={p} lit={lit} shown={shown} />
                 </motion.div>
             </div>
         </section>
@@ -210,7 +246,13 @@ const StillStatement = ({ t }) => {
     return (
         <section ref={ref} className="relative min-h-screen overflow-hidden flex items-center justify-center px-6">
             <div className="absolute inset-0" style={STREET}>
-                <SceneCanvas fill load={loadStreet} onReady={(scene) => scene?.progress(1)} />
+                <SceneCanvas
+                    key={t.hero.statement}
+                    fill
+                    load={loadStory}
+                    options={{ still: true, pages: t.hero.statementPages, names: t.hero.statementNames }}
+                    onReady={(scene) => scene?.progress(1)}
+                />
             </div>
             <div className="absolute inset-0 pointer-events-none" style={MASK} aria-hidden="true" />
             <div className="relative z-10 text-center">

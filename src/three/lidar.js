@@ -100,8 +100,7 @@ const tree = (x, z) => ({
     parts: [[hitRod, [x, 0, z, x, 2.4, z, 0.13]], [hitBall, [x, 3.3, z, 1.25, 0.95]], [hitBall, [x + 0.6, 2.8, z + 0.3, 0.8]]],
 });
 
-// Wide screens keep the middle free for the headline. Tall ones put the
-// objects close together, and the camera shows them below the text.
+// One street for every screen; the middle stays free.
 const building = { cls: CLASS.building, parts: [[hitBox, [-9.5, 3.6, -15, 11, 7.2, 3]], [hitBox, [10.5, 3.0, -16, 12, 6, 3]], [hitBox, [0.5, 2.2, -24, 11, 4.4, 2]]] };
 const WIDE = [
     car(-5.3, -3.4, 0.42),
@@ -111,7 +110,6 @@ const WIDE = [
     tree(9.6, -4.4),
     building,
 ];
-const TALL = [car(-1.25, -5.2, 0.7), person(1.3, -1.9, -1), tree(4.2, -8.5), building];
 
 /** Deterministic noise, so every visitor gets the same picture. */
 const noise = (i) => {
@@ -124,8 +122,8 @@ const noise = (i) => {
  *             boxes: { box: number[], label: string, cls: number, distance: number }[] }}
  *   `turn` is 0..1, how far the sensor had turned when it saw the point.
  */
-export const scanStreet = ({ beams = 72, steps = 800, tall = false } = {}) => {
-    const street = tall ? TALL : WIDE;
+export const scanStreet = ({ beams = 72, steps = 800 } = {}) => {
+    const street = WIDE;
     const position = [];
     const cls = [];
     const turn = [];
